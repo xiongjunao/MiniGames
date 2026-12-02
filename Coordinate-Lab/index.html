@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f3e9d3">
+  <title>坐标术式 · 基础循环试验版</title>
+  <link rel="stylesheet" href="coordinate.css?v=29">
+  <link rel="stylesheet" href="journey.css?v=29">
+  <script defer src="combat.js?v=28"></script>
+  <script defer src="board.js?v=28"></script>
+  <script defer src="journey.js?v=26"></script>
+  <script defer src="journey-save.js?v=27"></script>
+  <script defer src="journey-ui.js?v=29"></script>
+  <script defer src="card-guide.js?v=29"></script>
+  <script defer src="coordinate.js?v=29"></script>
+</head>
+<body>
+  <div class="page">
+    <header class="masthead" id="masthead">
+      <div class="status">
+        <div class="vital health" title="生命"><canvas class="icon" data-icon="heart" aria-hidden="true"></canvas><span id="health" aria-label="生命">28 / 28</span></div>
+        <div class="vital block" title="护盾"><canvas class="icon" data-icon="block" aria-hidden="true"></canvas><span id="block" aria-label="护盾">0</span></div>
+        <div class="vital money" title="硬币" id="gold-status" hidden><canvas class="icon" data-icon="coin" aria-hidden="true"></canvas><span id="gold" aria-label="硬币">50</span></div>
+        <div class="inventory" id="supplies" aria-label="补给"></div>
+        <div class="relic-strip" id="relic-strip" aria-label="遗物"></div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="quiet icon-button" id="show-map" aria-label="路线图" title="路线图" hidden><canvas class="icon" data-icon="map" aria-hidden="true"></canvas></button>
+        <button type="button" class="quiet icon-button" id="show-deck" aria-label="牌组与遗物" title="牌组与遗物" hidden><canvas class="icon" data-icon="pile" aria-hidden="true"></canvas></button>
+        <button type="button" class="quiet icon-button" id="guide" aria-label="规则" title="规则"><canvas class="icon" data-icon="guide" aria-hidden="true"></canvas></button>
+        <button type="button" class="quiet icon-button" id="restart" aria-label="远征菜单" title="远征菜单"><canvas class="icon" data-icon="restart" aria-hidden="true"></canvas></button>
+      </div>
+    </header>
+    <main>
+      <section class="sector" id="combat-view" aria-label="战斗">
+        <div class="field-header">
+          <span class="round" id="fight-name"></span>
+          <div class="field-tools">
+            <span class="round" title="回合"><canvas class="icon" data-icon="turn" aria-hidden="true"></canvas><span id="round" aria-label="回合">01</span></span>
+            <div class="zoom" aria-label="比例尺">
+              <button type="button" id="zoom-out" aria-label="缩小" title="缩小"><canvas class="icon" data-icon="subtract" aria-hidden="true"></canvas></button>
+              <button type="button" id="zoom-reset" aria-label="恢复原比例" title="恢复原比例"><span id="zoom-level">1×</span></button>
+              <button type="button" id="zoom-in" aria-label="放大" title="放大"><canvas class="icon" data-icon="add" aria-hidden="true"></canvas></button>
+            </div>
+          </div>
+        </div>
+        <canvas id="board" role="img" aria-label="坐标战场"></canvas>
+        <div id="plot-space" aria-hidden="true"></div>
+        <div class="field-footer">
+          <div class="field-report" id="report" role="status"></div>
+        </div>
+        <div class="composer" aria-label="构筑术式">
+          <div id="slots" class="slots"></div>
+          <div class="cast-actions">
+            <button type="button" id="return-card" class="return-card" aria-label="退回选中的牌" title="退回选中的牌" hidden><canvas class="icon" data-icon="return" aria-hidden="true"></canvas></button>
+            <button type="button" class="cast" id="cast" aria-label="攻击" title="攻击" aria-describedby="cast-effects">
+              <span class="cast-content">
+                <span class="cast-label" id="cast-label"><canvas class="icon" data-icon="damage" aria-hidden="true"></canvas>攻击</span>
+                <span class="cast-effects" id="cast-effects"></span>
+              </span>
+              <strong class="price"><canvas class="icon" data-icon="mana" aria-hidden="true"></canvas><span id="price">0</span></strong>
+            </button>
+          </div>
+        </div>
+        <div class="hand-row" role="group" aria-label="手牌与回合">
+          <div class="hand-side hand-start">
+            <div class="well" title="法力"><canvas class="icon" data-icon="mana" aria-hidden="true"></canvas><strong id="mana" aria-label="法力">3 / 3</strong></div>
+            <span class="pile" title="牌库" aria-label="牌库"><canvas class="icon" data-icon="pile" aria-hidden="true"></canvas><span id="draw-pile"></span></span>
+          </div>
+          <section class="hand-panel" id="hand-panel" aria-label="手牌">
+            <div class="hand" id="hand"></div>
+          </section>
+          <div class="hand-side hand-end">
+            <button type="button" id="end" class="quiet end-turn" aria-label="结束回合" title="结束回合"><span>结束回合</span><small id="incoming-badge"><canvas class="icon" data-icon="damage" aria-hidden="true"></canvas><span id="incoming"></span></small></button>
+            <div class="pile-group">
+              <span class="pile" title="弃牌" aria-label="弃牌"><canvas class="icon" data-icon="discard" aria-hidden="true"></canvas><span id="discard-pile"></span></span>
+              <span class="pile" id="exhausted-badge" title="本战移除" aria-label="本战移除" hidden><canvas class="icon" data-icon="exhaust" aria-hidden="true"></canvas><span id="exhausted-pile"></span></span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="journey-view" id="journey-view" aria-label="远征" hidden>
+        <div class="route-toolbar">
+          <header class="journey-heading">
+            <div><h1 id="journey-title" tabindex="-1"></h1><p id="journey-subtitle"></p></div>
+            <button type="button" class="quiet" id="return-battle" hidden>返回战斗</button>
+          </header>
+          <div class="route-legend" id="route-legend" hidden></div>
+        </div>
+        <div id="journey-content"></div>
+      </section>
+    </main>
+  </div>
+  <div class="notice" id="notice" hidden>
+    <span id="notice-text" role="alert"></span>
+    <button type="button" id="dismiss-notice" aria-label="关闭提示"><canvas class="icon" data-icon="miss" aria-hidden="true"></canvas></button>
+  </div>
+  <aside class="tutorial" id="tutorial" aria-label="操作引导" hidden>
+    <strong class="dialogue-speaker" id="tutorial-speaker" hidden>老季</strong>
+    <p class="typed-line" id="tutorial-tip" role="status"><span aria-hidden="true"></span><span class="sr-only"></span></p>
+    <small class="gesture-status" id="tutorial-gesture-status" role="status" hidden></small>
+    <div class="tutorial-actions">
+      <button type="button" id="continue-tutorial" hidden>点击任意处继续</button>
+      <button type="button" id="skip-tutorial">跳过</button>
+    </div>
+  </aside>
+  <dialog class="opening" id="opening" aria-label="开场对白">
+    <div class="opening-paper">
+      <div class="opening-drawing" aria-hidden="true">
+        <canvas class="icon opening-wand" data-icon="spell" data-layout-size></canvas>
+        <canvas class="ink-text opening-number" data-ink="2" data-layout-size></canvas>
+        <canvas class="icon opening-foe" data-icon="foe" data-layout-size></canvas>
+        <canvas class="icon opening-foe" data-icon="foe" data-layout-size></canvas>
+      </div>
+      <section class="opening-dialogue">
+        <strong class="dialogue-speaker" id="opening-speaker"></strong>
+        <p class="typed-line" id="opening-text" role="status"><span aria-hidden="true"></span><span class="sr-only"></span></p>
+        <div class="opening-controls">
+          <button type="button" class="quiet" id="advance-opening">点击任意处继续</button>
+          <div class="opening-choices" id="opening-choices" hidden></div>
+        </div>
+      </section>
+      <button type="button" class="opening-skip" id="skip-opening">跳过开场</button>
+    </div>
+  </dialog>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="dialog-inner">
+      <h2 id="dialog-title"></h2>
+      <div id="dialog-body"></div>
+      <div class="dialog-actions" id="dialog-actions"></div>
+    </div>
+  </dialog>
+  <dialog id="card-guide" aria-labelledby="card-guide-title" aria-describedby="card-guide-text">
+    <div class="dialog-inner">
+      <h2 id="card-guide-title"></h2>
+      <div class="card-guide-stage" id="card-guide-stage"></div>
+      <p id="card-guide-text"></p>
+      <div class="dialog-actions card-guide-actions">
+        <small class="gesture-status" id="card-guide-status" role="status"></small>
+        <button type="button" class="quiet" id="card-guide-replay">重播</button>
+        <button type="button" class="quiet" id="card-guide-back" hidden>上一页</button>
+        <button type="button" class="cast" id="card-guide-next">下一页</button>
+      </div>
+    </div>
+  </dialog>
+  <div class="card-tip" id="card-tip" aria-hidden="true" hidden><strong></strong><p></p></div>
+</body>
+</html>

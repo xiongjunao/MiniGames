@@ -1,0 +1,81 @@
+name: Deploy MiniGames to GitHub Pages
+
+on:
+  push:
+    branches: ['main']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: 'pages'
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build all minigames into _site
+        run: |
+          rm -rf _site
+          mkdir -p _site
+          touch _site/.nojekyll
+
+          if [ -f index.html ]; then
+            cp index.html _site/index.html
+          fi
+
+          for dir in */; do
+            name="${dir%/}"
+            case "$name" in
+              .git|.github|_site|node_modules) continue ;;
+            esac
+
+            if [ -f "$name/package.json" ]; then
+              echo "=== Building Node/Vite game: $name ==="
+              (
+                cd "$name"
+                if [ -f package-lock.json ]; then
+                  npm ci
+                else
+                  npm install
+                fi
+                npm run build
+              )
+              mkdir -p "_site/$name"
+              cp -r "$name/dist/." "_site/$name/"
+            elif [ -f "$name/index.html" ]; then
+              echo "=== Copying static HTML game: $name ==="
+              mkdir -p "_site/$name"
+              cp -r "$name/." "_site/$name/"
+            fi
+          done
+
+          ls -la _site
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./_site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
