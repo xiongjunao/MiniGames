@@ -131,7 +131,7 @@ function makeCardGuide(card) {
     title: "护盾点", text: "离原点至少 " + shieldRadius + " 格的护盾点提供 4 点护盾，更近的提供 2 点。",
     art: icon("block") + guideChip(2, "effect") + '<span class="guide-arrow">→</span>' + guideChip(4, "effect")
   }];
-  return [{ title: "护盾", text: "护盾先抵挡伤害，超过护盾的部分才会扣生命。咒言留空时给自己，指定范围也可能给敌人加盾。",
+  return [{ title: "护盾", text: "护盾先抵挡伤害，超过护盾的部分才会扣生命。",
     play: (container, done) => playShieldGuide(container, card.amount, done) }];
 }
 

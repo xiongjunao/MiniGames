@@ -802,7 +802,7 @@ class CoordinateBoard {
 
   drawSummon(summon, opacity = 1) {
     const [x, y] = this.position(summon.at);
-    const radius = Math.max(9, this.markerRadius() * .64);
+    const radius = Math.max(11, this.markerRadius() * .77);
     const isBlast = summon.icon === "damage";
     const shared = summon.icon !== "block" && [this.run.playerAt, ...this.run.activeEnemies().map(foe => foe.at)]
       .some(at => keyAt(...at) === keyAt(...summon.at));
