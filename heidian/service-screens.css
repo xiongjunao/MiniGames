@@ -1,0 +1,308 @@
+/* Panels used before and after service. */
+.service-screen {
+  --service-ink: #121b24;
+  --service-panel: #212c31;
+  --service-line: #8e7053;
+  --service-light: #f5d29d;
+  width: min(100%, var(--service-width, 720px));
+  max-width: 100%;
+  padding: clamp(14px, 2.9vw, 30px);
+  margin: 20px auto;
+  background:
+    linear-gradient(180deg, #26383c, transparent 105px),
+    var(--service-panel);
+  border-color: #100f17;
+  box-shadow:
+    inset 0 0 0 1px var(--service-line),
+    inset 0 0 0 5px var(--service-ink),
+    inset 0 0 0 6px #b8996539,
+    0 6px #0b1015,
+    0 24px 42px #0b0d15b0;
+}
+
+.service-screen h2 {
+  margin: 0 0 11px;
+  color: var(--service-light);
+  font-size: clamp(18px, 2.35vw, 24px);
+  line-height: 1.4;
+  text-shadow: 0 2px #0e1721;
+}
+
+.service-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  background: #19252e url('./assets/service-scenes.png') var(--art-x, 0%) var(--art-y, 0%) / 400% 400% no-repeat;
+  image-rendering: pixelated;
+  border: 1px solid #c39a655e;
+  box-shadow: 0 3px 0 #0e1720, inset 0 0 0 2px #141b21;
+}
+
+.service-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.service-screen :is(button, .shop-card):focus-visible {
+  outline: 2px solid #ffe2a4;
+  outline-offset: 3px;
+}
+
+.service-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 133px), 1fr));
+  justify-items: stretch;
+  gap: 14px 12px;
+  align-items: stretch;
+  margin-inline: 0;
+}
+
+.service-cards .reward-card.sts-card {
+  width: 100%;
+  min-width: 0;
+  padding: 6px;
+}
+
+.service-stock {
+  --service-width: 1020px;
+  --service-line: #9a7852;
+  display: grid;
+  grid-template-columns: minmax(145px, .78fr) minmax(0, 2.25fr);
+  align-items: stretch;
+  gap: clamp(13px, 2.4vw, 28px);
+}
+
+.service-stock-art {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding: 0 8px 13%;
+  border: 1px solid #ac825d;
+  box-shadow: 0 4px #151921, inset 0 0 0 4px #211d26;
+  background:
+    linear-gradient(#23273910, #151f287a 92%),
+    url('./assets/demon-market-street.png') center 72% / auto 100% no-repeat #27303d;
+}
+
+.service-stock-art img {
+  display: block;
+  width: min(100%, 260px);
+  height: auto;
+  filter: drop-shadow(3px 4px #19222c);
+  image-rendering: pixelated;
+}
+
+.service-stock .service-cards {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.service-stock .reward-card[aria-pressed="true"] {
+  outline: 1px solid #ffe5ac;
+  outline-offset: 1px;
+}
+
+.service-table {
+  --service-width: 760px;
+  --service-panel: #29252f;
+  --service-line: #a7835e;
+}
+
+.service-choice-grid {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.service-choice-grid > * {
+  min-width: 0;
+  flex: 0 1 330px;
+}
+
+.service-table .table-card {
+  min-height: 100%;
+  padding: 8px 9px 14px;
+  background: linear-gradient(180deg, #37333e, #1e282f 72%);
+}
+
+.service-table .table-portrait {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: clamp(82px, 15vw, 132px);
+  overflow: hidden;
+  align-items: end;
+  border-color: #141a25;
+  box-shadow: inset 0 -3px #131d25;
+}
+
+.service-table .table-portrait .service-art {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  height: 100%;
+  border: 0;
+  opacity: .88;
+}
+
+.service-table .table-portrait :is(svg, img) {
+  width: min(68%, 106px);
+  height: min(98%, 110px);
+  max-height: unset;
+  object-fit: contain;
+  filter: drop-shadow(2px 4px 0 #080f17b0);
+}
+
+.service-table .table-card .one-line { white-space: normal; overflow-wrap: anywhere; }
+.service-table .table-drops { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; row-gap: 4px; }
+
+.service-route {
+  --service-width: 712px;
+  --service-panel: #182931;
+  --service-line: #8a8060;
+}
+
+.service-route .route-card {
+  gap: 10px;
+  padding: 7px 7px 14px;
+  background: linear-gradient(180deg, #3d403c, #242d34);
+}
+
+.service-route .route-card .service-art { transition: filter .13s ease-out; }
+.service-route .route-card:hover .service-art { filter: brightness(1.15); }
+.service-route .route-text { margin: 0 6px; color: #decdb4; }
+
+.service-shop {
+  --service-width: 930px;
+  --service-panel: #302b2b;
+  --service-line: #ab7755;
+  padding-top: clamp(46px, 6vw, 65px);
+  background:
+    linear-gradient(180deg, #432f3b 0 88px, transparent 220px),
+    repeating-linear-gradient(0deg, #342b2c 0 24px, #28262a 24px 26px, #76534836 26px 27px);
+}
+
+.shop-awning {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  right: 7px;
+  height: 32px;
+  pointer-events: none;
+  border-top: 2px solid #b38a69;
+  background:
+    linear-gradient(#fff3bb36, transparent 28%, #120f1b8a),
+    repeating-linear-gradient(90deg, #9e6450 0 7%, #784a43 7% 14%, #847451 14% 21%, #566053 21% 28%);
+  clip-path: polygon(0 0, 100% 0, 100% 90%, 97% 90%, 97% 100%, 3% 100%, 3% 90%, 0 90%);
+  box-shadow: inset 0 -4px #160f1c70;
+}
+
+.service-shop .shop-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)) !important;
+  gap: 17px 10px;
+  padding: 13px 10px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 38px, #a57b5512 38px 39px, transparent 39px 51px),
+    linear-gradient(180deg, #372c35, #211d28);
+  border: 1px solid #9f735c5f;
+  box-shadow: inset 0 3px 0 #100e18, 0 5px 0 #16151c;
+}
+
+.service-shop .shop-slot {
+  position: relative;
+  isolation: isolate;
+  gap: 16px;
+  min-width: 0;
+  min-height: 100%;
+  padding: 5px 4px 8px;
+  border-bottom: 3px solid #86614b;
+  background: linear-gradient(180deg, #29222b, #302736);
+  box-shadow: inset 1px 0 0 #6a4f4377, inset -1px 0 0 #6a4f4377, 0 3px 0 #14101b;
+}
+
+.service-shop .shop-slot .shop-card { min-width: 0; flex: 1 0 auto; }
+.service-shop .shop-slot .shop-card .cf-text { min-height: 54px; }
+.service-shop .shop-slot .price-tag { background: #341f26; border-color: #ad7755; }
+.service-shop .shop-slot .price-tag .px-ico { vertical-align: middle; }
+.service-shop .shop-slot .lock-btn { align-self: center; min-height: 27px; }
+.service-shop .shop-slot.sold { padding-bottom: 51px; }
+.service-shop .sell-row { margin-top: 18px; background: #1e242d; border-color: #704f48; }
+
+.service-reward {
+  --service-width: 740px;
+  --service-panel: #2f2c2f;
+  --service-line: #a8825b;
+}
+
+.service-reward > .service-art {
+  width: min(100%, 244px);
+  margin: 0 auto 12px;
+}
+
+.service-reward .reward-bonus-strip {
+  padding: 8px 6px;
+  flex-wrap: wrap;
+  border-block: 1px solid #a7805748;
+  background: #141f26;
+}
+
+.service-event,
+.service-end {
+  --service-width: 510px;
+  --service-panel: #263039;
+}
+
+.service-event > .service-art,
+.service-end > .service-art {
+  width: min(100%, 330px);
+  margin: 0 auto 16px;
+}
+
+.service-event .event-text { color: #f0dac0; }
+.service-event .event-opts { gap: 9px; }
+.service-event .event-opt {
+  justify-content: space-between;
+  min-height: 45px;
+  padding: 9px 11px;
+  background: #253039;
+  border-color: #111821;
+  box-shadow: inset 0 0 0 1px #927b596a, 0 3px #151b24;
+}
+
+.service-event .event-opt b { white-space: normal; }
+.service-event .event-opt:not(:disabled):hover { background: #374343; }
+.service-loss { --service-panel: #2c242e; --service-line: #875d57; --service-light: #efb89d; }
+.service-win { --service-panel: #322f2d; --service-line: #b08a54; --service-light: #f7d792; }
+
+@media (max-width: 760px) {
+  .service-stock { grid-template-columns: minmax(0, 1fr); }
+  .service-stock-art {
+    min-height: 96px;
+    max-height: 136px;
+    padding: 5px;
+    background-size: cover;
+    background-position: center 70%;
+  }
+  .service-stock-art img { width: auto; height: 80px; }
+}
+
+@media (max-width: 620px) {
+  .service-screen { margin: 8px 0 14px; }
+  .service-stock .service-cards { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .service-choice-grid { gap: 8px; }
+  .service-table .table-card { padding-inline: 5px; }
+  .service-shop .shop-grid { padding: 9px 6px; }
+}
+
+@media (max-width: 410px) {
+  .service-stock .service-cards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .service-choice-grid { flex-wrap: wrap; }
+  .service-table .table-portrait { height: 100px; }
+  .service-screen h2 { font-size: 17px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .service-route .route-card .service-art { transition: none; }
+}

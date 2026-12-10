@@ -1,0 +1,303 @@
+/* Night market art direction. Keep board metrics in styles.css and engine.js. */
+:root {
+  --bg-void: #0e1719;
+  --panel: #202b2c;
+  --panel-dark: #10191c;
+  --panel-metal: #283333;
+  --border-ink: #10171a;
+  --border-mid: #455651;
+  --border-hi: #68786c;
+  --brass-dark: #755037;
+  --brass: #c58c5c;
+  --brass-hi: #f6cd92;
+  --ember: #da8653;
+  --text: #f7ead3;
+  --muted: #bec1b1;
+  --green: #9ddeae;
+  --cyan: #92dddf;
+}
+
+body {
+  background: #101719 center top / cover fixed no-repeat;
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, #10171920 0%, #10171980 65%, #101719b0 100%);
+  pointer-events: none;
+}
+
+.app-shell { padding-top: 12px; gap: 9px; }
+.app-shell.battle-mode { max-width: 990px; }
+
+.hud-bar,
+.diner-strip,
+.card-panel,
+.overlay-box {
+  background-color: #232c2b;
+  border: 2px solid #2d2823;
+  box-shadow: inset 0 0 0 1px #72604c, inset 0 3px 0 #3e493e, 0 4px 0 #101417;
+}
+
+.hud-bar {
+  background: linear-gradient(#33413d, #1a2526);
+  min-height: 41px;
+}
+
+.hud-pill {
+  background: #172125;
+  border-color: #51473a;
+  color: #f5dfbc;
+  font-variant-numeric: tabular-nums;
+}
+
+.player-health > .px-ico:first-child {
+  margin: -4px 0 -4px -3px;
+}
+
+.overlay-box {
+  position: relative;
+  isolation: isolate;
+  width: max-content;
+  min-width: min(360px, 100%);
+  max-width: 100%;
+  background: linear-gradient(135deg, #343a32 0%, #252f2d 40%, #172224 100%);
+  box-shadow: inset 0 0 0 1px #b08152, inset 0 0 0 5px #272d28, inset 0 0 0 6px #504938, 0 7px 0 #101417, 0 23px 65px #080e11a3;
+  padding: 25px 28px;
+}
+
+.overlay-box::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(#e1a87244,#e1a87244) left top / 13px 2px no-repeat,
+    linear-gradient(#e1a87244,#e1a87244) right top / 13px 2px no-repeat,
+    linear-gradient(#e1a87244,#e1a87244) left bottom / 13px 2px no-repeat,
+    linear-gradient(#e1a87244,#e1a87244) right bottom / 13px 2px no-repeat;
+}
+
+.overlay-box h2 {
+  margin: 0 0 10px;
+  color: #f6d2a1;
+  font-size: clamp(18px, 2.5vw, 24px);
+  letter-spacing: .035em;
+  text-shadow: 0 2px #1b1918;
+}
+
+.btn-primary {
+  background: linear-gradient(#e3a875, #bf7549 54%, #a15637);
+  border-color: #422d24;
+  color: #fff5de;
+  text-shadow: 0 2px #683620;
+  box-shadow: inset 0 2px #f9d4a4, inset 0 -3px #8b4e35, 0 3px #131719;
+}
+
+.btn-primary:hover:not(:disabled) { background: linear-gradient(#f7bf90, #cc8354); }
+.btn-secondary { background: #263734; color: #f4dfbc; border-color: #5f5a45; }
+.btn-secondary:hover:not(:disabled) { background: #384c42; color: #fff1d7; }
+button:focus-visible { outline: 2px solid #ffe1ad; outline-offset: 3px; }
+
+.reward-card,
+.sts-card {
+  background: linear-gradient(155deg, #424940, #252e2c 48%, #1c2729);
+  box-shadow: inset 0 0 0 1px #81735a, inset 0 -3px #131d20, 0 4px #121719;
+}
+
+.reward-card:hover,
+.hand-card.sts-card:hover {
+  background: linear-gradient(155deg, #586253, #303b34 52%, #212e2e);
+  border-color: #cfad7f;
+  box-shadow: inset 0 0 0 1px #8b7d62, 0 5px #141b1d, 0 9px 15px #111716a0;
+}
+
+.reward-card.picked,
+.hand-card.sts-card.selected {
+  background: linear-gradient(#525a43, #2c3831);
+  border-color: #e4b77d;
+  box-shadow: inset 0 0 0 1px #aa916b, 0 0 0 2px #a8794d, 0 5px #111719;
+}
+
+.cf-name {
+  color: #fff4df;
+  letter-spacing: .04em;
+  border-color: #151f20;
+}
+
+.cf-art,
+.reward-art {
+  background: radial-gradient(ellipse at 50% 52%, #475747 0%, #253832 48%, #1a282a 82%);
+  border-color: #172021;
+  box-shadow: inset 0 0 0 1px #566557, inset 0 -3px #152123;
+}
+
+.cf-art svg { max-height: 48px; }
+.cf-text {
+  background: #192628;
+  border-color: #3c4b42;
+  color: #eadcc3;
+}
+
+.cf-type:not(.rare) {
+  color: #ece4c7;
+  border-color: #172022;
+  background: #455244;
+}
+
+.cf-type.rare {
+  background: #e7ae72;
+  border-color: #79533b;
+  color: #332218;
+}
+
+.hand-card.sts-card.skill {
+  background: linear-gradient(#3e5653, #203437);
+}
+
+.table-card .table-portrait {
+  background: radial-gradient(ellipse at 50% 67%, #5b5042, #2d3834 64%, #1b2728);
+  box-shadow: inset 0 0 0 1px #97805b, inset 0 -4px #172425;
+}
+
+.hand-dock {
+  background: repeating-linear-gradient(0deg, #392c27 0 19px, #302723 19px 20px, #4c382b 20px 21px);
+  border-color: #312721;
+  box-shadow: inset 0 0 0 1px #795c46, inset 0 4px #503b2f, 0 4px #151719;
+}
+
+.bp-cell.unlocked {
+  background-color: #44352b;
+  box-shadow: inset 0 0 0 1px #735843, inset 1px 1px #584535;
+}
+
+.st-cell {
+  background-color: #1d3337;
+  box-shadow: inset 0 0 0 1px #3d5c5a, inset 1px 1px #567271;
+}
+
+.st-cell.aura { background-color: var(--aura-bg); }
+
+.enemy-stage {
+  background: linear-gradient(90deg,#0f1d21e8,#1020267a);
+  box-shadow: inset 0 0 0 1px #74624c, 0 4px #101417;
+}
+
+.enemy-stage > .scene-bg-svg { opacity: .09; }
+.enemy-stage .enemy-avatar-frame {
+  background: radial-gradient(ellipse, #535344, #263330 67%);
+  box-shadow: inset 0 0 0 1px #ad855d, inset 0 0 0 3px #25302b, 0 3px #101719;
+}
+
+.enemy-stage .hp-bar-wrap {
+  background: #1e2424;
+  border-color: #503631;
+}
+
+.griddle-wrap {
+  background: linear-gradient(#15222742, #10191d80);
+  box-shadow: inset 0 0 0 1px #635841, 0 4px #101417;
+}
+
+.griddle-wrap > .scene-bg-svg { opacity: .06; }
+.furnace-stage-row { isolation: isolate; }
+.furnace-assembly { filter: drop-shadow(0 6px 8px #0b1314cc); }
+.furnace-firebox-wrap { height: 42px; }
+
+.griddle-board {
+  border-color: #171c1e;
+  background:
+    linear-gradient(#bd946b,#bd946b) 2px 2px / 6px 6px no-repeat,
+    linear-gradient(#bd946b,#bd946b) calc(100% - 2px) 2px / 6px 6px no-repeat,
+    linear-gradient(#bd946b,#bd946b) 2px calc(100% - 2px) / 6px 6px no-repeat,
+    linear-gradient(#bd946b,#bd946b) calc(100% - 2px) calc(100% - 2px) / 6px 6px no-repeat,
+    #252724;
+  box-shadow: inset 0 0 0 2px #8e6d51, inset 0 0 0 5px #484238, 0 3px 0 #151719, 0 8px 22px #8e4f376b;
+}
+
+.griddle-board::before,
+.griddle-board::after { content: none; }
+
+.gr-cell.edge:not(.oil, .soup, .water, .hot) {
+  background: repeating-linear-gradient(0deg, #283032 0 8px, #292f30 8px 9px, #232b2e 9px 10px);
+  border-color: #151c1f;
+  box-shadow: inset 1px 1px #4b5150, inset -1px -1px #182327;
+}
+
+.gr-cell.locked {
+  background: repeating-linear-gradient(-45deg, #152124 0 7px, #192527 7px 9px);
+  border: 1px solid #182326;
+  opacity: .82;
+}
+
+.gr-cell.locked.can-open {
+  border: 1px dashed #8bc998;
+  background: #24392f;
+  opacity: 1;
+}
+
+.gr-cell:hover:not(.locked) { outline: 1px solid #b5ac7780; outline-offset: -3px; }
+.gr-cell.oil { border-color: #a37c43; }
+.gr-cell.soup { border-color: #609994; }
+.gr-cell.preview-ok { box-shadow: inset 0 0 0 2px #b2eec4 !important; }
+.gr-cell.preview-bad { box-shadow: inset 0 0 0 2px #f9a08b !important; }
+
+.settle-box {
+  background: linear-gradient(#313c35, #1e2826);
+  border-color: #22231f;
+  box-shadow: inset 0 0 0 1px #8c7758, inset 0 0 0 4px #282f29, 0 4px #151a1a;
+}
+
+.serve-box.live {
+  border-color: #d9ac78;
+  box-shadow: inset 0 0 0 1px #a88a60, 0 4px #151a1a, 0 0 18px #ce925940;
+}
+
+.score-formula {
+  background: #172522;
+  border-color: #485143;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-total b { color: #f6d594; }
+.serve-box .settle-btn.free {
+  background: linear-gradient(#5ca6a1, #285b61);
+  border-color: #3e7779;
+  box-shadow: inset 0 2px #a3dfd4, inset 0 -3px #245459, 0 3px #161e1e;
+  text-shadow: 0 2px #214448;
+}
+
+.serve-pip { border-color: #615442; background: #1b2827; }
+.serve-pip.on { background: #fed699; border-color: #ab764e; }
+.pile-slot { background: #1b2424; color: #f6d1a0; border-color: #282c26; }
+
+.px-tooltip {
+  background: #1b2a29f7;
+  box-shadow: inset 0 0 0 1px #ac8964, 0 5px #15201e;
+  border-color: #252b24;
+}
+
+@media (max-height: 820px) {
+  .app-shell.battle-mode { padding-top: 7px; gap: 6px; }
+  .battle-mode .enemy-stage { height: 76px; }
+  .battle-mode .enemy-avatar-frame { width: 60px; height: 60px; }
+  .hand-dock .hand-cards { min-height: 161px; padding-top: 9px; padding-bottom: 6px; }
+  .hand-dock .hand-card .cf-art { height: 48px; }
+  .hand-dock .hand-card .cf-art svg { max-height: 42px; }
+  .hand-dock .hand-card .cf-text { min-height: 49px; }
+}
+
+@media (max-width: 800px) {
+  .overlay-box { padding-inline: 16px; }
+  .furnace-stage-row { gap: 9px; }
+  .settle-box { padding-inline: 6px; }
+  .score-formula b { font-size: clamp(18px, 3.4vw, 26px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enemy-avatar-frame, .torch-flame, .firebox-flames-a { animation: none; }
+}

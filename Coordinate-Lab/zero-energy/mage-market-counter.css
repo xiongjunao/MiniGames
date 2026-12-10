@@ -1,0 +1,324 @@
+.mage-page .line-route[data-screen="shop"] {
+  width: min(100%, 1100px);
+  margin-block: clamp(12px, 3vh, 30px);
+}
+
+.mage-page [data-screen="shop"] .line-options:empty { display: none; }
+
+.mage-market {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 25%);
+  align-items: start;
+  gap: clamp(10px, 1.6vw, 20px);
+  margin-block-start: 16px;
+  text-align: start;
+}
+
+.mage-market-stall {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #604031;
+  border-radius: 10px 8px 13px 9px / 9px 12px 9px 12px;
+  background: #412a2c;
+  box-shadow: 1px 5px 13px #5336263d, inset 0 1px #ddae7959;
+}
+
+.mage-market-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.mage-market-wood {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: clamp(13px, 2vw, 24px) clamp(10px, 1.8vw, 23px) 19px;
+  border-top: 1px solid #e8ad756b;
+  border-bottom: 7px solid #654035;
+  background:
+    repeating-linear-gradient(2deg, #42262920 0 1px, transparent 2px 12px, #fbdba818 14px 15px, transparent 16px 23px),
+    repeating-linear-gradient(0deg, transparent 0 54px, #58363260 54px 56px, #dfa57969 56px 58px, transparent 58px 67px),
+    linear-gradient(156deg, #bd855c, #946045 43%, #a46c4b 64%, #81503e);
+  box-shadow: inset 0 2px 12px #41252a5c, inset 0 -2px #d0986466, 0 -1px #45242b89;
+}
+
+.mage-market-cards,
+.mage-market-trinkets {
+  display: grid;
+  align-items: stretch;
+  gap: clamp(5px, 1.5vw, 16px);
+}
+
+.mage-market-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+.mage-market-trinkets {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-inline: 5%;
+}
+
+.mage-market-goods,
+.mage-market-sold {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 3px 2px 4px;
+  text-align: center;
+}
+
+.mage-market-goods {
+  border: 0;
+  border-radius: 8px 5px 8px 6px;
+  color: #fff1cd;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mage-market-goods:is(:focus-visible, [data-inspected]) {
+  outline: 2px solid #ffdc93;
+  outline-offset: 1px;
+  background: #492b2940;
+}
+
+.mage-market-goods:is(:focus-visible, [data-inspected]) :is(.mage-market-card, .mage-market-object) {
+  transform: translateY(-3px) rotate(0);
+  filter: brightness(1.13);
+}
+
+.mage-market-card {
+  --market-card-edge: #746398;
+  --market-card-paper: #e9dbec;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  justify-items: center;
+  width: min(100%, 118px);
+  min-height: clamp(65px, 10vw, 100px);
+  padding: 4px;
+  gap: 4px;
+  border: 2px solid var(--market-card-edge);
+  border-radius: 4px 6px 4px 3px;
+  background: var(--market-card-paper);
+  box-shadow: 1px 4px 4px #2b171961, inset 0 0 0 1px #fff4d8bf;
+  color: #3e2727;
+  font-size: clamp(13px, 1.36vw, 17px);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+.mage-market-card[data-card-type="attack"] { --market-card-edge: #986156; --market-card-paper: #ecd0be; }
+.mage-market-card[data-card-type="skill"] { --market-card-edge: #55758a; --market-card-paper: #d8e6e4; }
+.mage-market-card[data-card-type="glyph"] { --market-card-edge: #61845f; --market-card-paper: #e1e9c9; }
+.mage-market-card[data-rarity="rare"] { box-shadow: 1px 4px 4px #2b171961, inset 0 0 0 1px #9b6d29; }
+.mage-market-cards > :nth-child(odd) .mage-market-card { transform: rotate(-3deg); }
+.mage-market-cards > :nth-child(even) .mage-market-card { transform: rotate(2deg); }
+.mage-market-cards > :is(:focus-visible, [data-inspected]) .mage-market-card { transform: translateY(-3px); }
+
+.mage-market-card .line-card-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 34px;
+  max-height: 61px;
+  border-radius: 2px;
+  object-fit: cover;
+}
+
+.mage-market-object {
+  display: grid;
+  place-items: center;
+  width: min(100%, 82px);
+  aspect-ratio: 1.6;
+  background: radial-gradient(ellipse at center 68%, #39212874 0 42%, transparent 66%);
+}
+
+.mage-market-relic {
+  width: clamp(45px, 6.8vw, 65px);
+  height: auto;
+  aspect-ratio: 1;
+  border: 2px solid #dfb977;
+  border-radius: 50% 47% 50% 44%;
+  box-shadow: 0 3px 0 #6b4a3b, 1px 4px 7px #37252c91;
+  object-fit: cover;
+}
+
+.mage-market-charm {
+  --market-gem: #82b094;
+  --market-gem-light: #dbf0bc;
+  display: grid;
+  place-items: center;
+  width: clamp(40px, 5.4vw, 55px);
+  aspect-ratio: .9;
+  clip-path: polygon(50% 0, 89% 24%, 100% 58%, 55% 100%, 15% 82%, 0 43%);
+  background:
+    linear-gradient(59deg, #42284699 18%, transparent 42%, #fffad072 43%, transparent 53%),
+    linear-gradient(127deg, var(--market-gem-light) 12%, var(--market-gem) 44%, #4c5559 98%);
+  color: #242b31;
+  text-shadow: 0 1px var(--market-gem-light);
+  font-size: clamp(20px, 2.7vw, 30px);
+}
+
+.mage-market-charm[data-tier="uncommon"] { --market-gem: #91a8e4; --market-gem-light: #e1eeff; }
+.mage-market-charm[data-tier="rare"] { --market-gem: #cc9e5a; --market-gem-light: #fff7bd; }
+
+.mage-market-name {
+  color: #fff2d0;
+  text-shadow: 0 1px 2px #3c2428;
+  font-size: clamp(13px, 1.55vw, 18px);
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+.mage-market-price,
+.mage-market-cost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.mage-market-price {
+  min-height: 23px;
+  padding: 2px 6px;
+  border: 1px solid #7a4d36;
+  border-radius: 3px 4px 2px 4px;
+  background: #efcf9a;
+  box-shadow: 0 2px 3px #462b2d61;
+  color: #573721;
+  font-size: 14px;
+}
+
+.mage-market-goods .mage-market-price,
+.mage-market-buy .mage-market-cost { margin-block-start: auto; }
+
+.mage-market :is(.mage-market-price, .mage-market-cost) .icon { width: 16px; height: 16px; }
+
+.mage-market-sold {
+  align-self: stretch;
+  justify-content: center;
+  min-height: 85px;
+  color: #fff1cc;
+  background: radial-gradient(ellipse, #3d262a3d 5%, transparent 71%);
+}
+
+.mage-market-sold > span {
+  rotate: -7deg;
+  padding: 4px 8px;
+  border: 1px solid #784b3c;
+  border-radius: 3px 4px;
+  background: #956447;
+  box-shadow: 0 3px 4px #482a2c52;
+  font-size: 13px;
+}
+
+.mage-market-inspection {
+  min-width: 0;
+  min-height: 190px;
+  padding: clamp(9px, 1.5vw, 15px);
+  border: 1px solid #9e7858;
+  border-radius: 10px 6px 11px 8px;
+  background: repeating-linear-gradient(105deg, #8a654314 0 1px, transparent 2px 12px), #f2e3c2;
+  box-shadow: 1px 4px 7px #7c574529, inset 0 0 0 3px #fbefd3;
+  color: #553b34;
+  text-align: center;
+  scroll-margin-block: 60px 12px;
+}
+
+.mage-market-description {
+  display: grid;
+  justify-items: center;
+}
+
+.mage-market-empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 157px;
+  color: #79594b;
+  font-size: 17px;
+}
+
+.mage-market-empty .icon { width: 39px; height: 39px; }
+.mage-market-checkout:empty { display: none; }
+.mage-market-checkout { margin-top: 10px; }
+
+.mage-market-inspection .mage-card {
+  width: min(100%, 225px);
+  max-width: none;
+}
+
+.mage-market-detail {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 5px 4px;
+}
+
+.mage-market-detail :is(.mage-market-relic, .mage-market-charm) { width: 74px; margin-bottom: 4px; }
+.mage-market-detail small { color: #77594b; font-size: 13px; }
+.mage-market-detail h2 { margin: 0; color: #533741; font-size: 22px; }
+.mage-market-detail p { margin: 0; font-size: 16px; line-height: 1.5; text-wrap: pretty; }
+
+.mage-market-buy {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 42px;
+  gap: 4px 7px;
+  padding: 6px 9px;
+  border: 1px solid #8e5f39;
+  border-radius: 5px 7px 6px 4px;
+  background: #a47047;
+  box-shadow: inset 0 1px #eaba7d91, 0 2px 3px #62433142;
+  color: #fff5d3;
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.mage-market-buy:hover:not(:disabled) { background: #885a3e; }
+.mage-market-buy:disabled { background: #e9d3ab; border-color: #aa8f75; color: #664a3e; cursor: default; }
+
+@media (max-width: 680px) {
+  .mage-market { grid-template-columns: minmax(0, 1fr) minmax(150px, 31%); }
+  .mage-market-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mage-market-trinkets { margin-inline: 0; }
+}
+
+@media (max-width: 480px) {
+  .mage-market { grid-template-columns: minmax(0, 1fr); }
+  .mage-market-inspection:not([data-showing]) { display: none; }
+  .mage-market-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+@media (max-width: 350px) {
+  .mage-market-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 550px) and (max-height: 500px) {
+  .mage-page .line-route[data-screen="shop"] { margin-block-start: 5px; }
+  .mage-page .line-route[data-screen="shop"] h1 { font-size: 24px; }
+  .mage-market { margin-block-start: 9px; }
+  .mage-market-scene { max-height: 67px; object-fit: cover; object-position: center bottom; }
+  .mage-market-wood { gap: 7px; padding: 9px 10px 10px; }
+  .mage-market-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .mage-market-card { min-height: 64px; }
+  .mage-market-object { width: min(100%, 60px); }
+  .mage-market-object .mage-market-relic { width: 41px; }
+  .mage-market-object .mage-market-charm { width: 35px; }
+  .mage-market-name { font-size: 14px; }
+  .mage-market-inspection { padding: 7px; }
+  .mage-market-inspection .mage-card { min-height: 0; padding-top: 30px; }
+  .mage-market-buy { min-height: 39px; }
+}

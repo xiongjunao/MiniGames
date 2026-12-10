@@ -1,0 +1,495 @@
+/* 奥数法师 · 在 line.css 的纸面风格上补的部分 */
+.mage-page .line-brand { font-size: clamp(17px, 2.1vw, 26px); }
+
+/* 数位：游离是虚线框，固化是实线底，铭刻什么都没有 */
+.mage-num { display: inline-flex; gap: 1px; vertical-align: middle; }
+/* 四五位的长数字（自爆术）：数位收窄一点，免得撑出牌面 */
+.mage-num[data-long] { gap: 0; }
+.mage-num[data-long] .mage-digit { min-width: .86em; padding: 0 1px; font-size: .88em; }
+.mage-digit {
+  display: inline-grid; place-items: center; min-width: 1.12em; min-height: 1.36em; padding: 0 2px;
+  font: inherit; font-weight: 750; line-height: 1; vertical-align: middle; color: inherit;
+  border: 1px solid transparent; border-radius: 3px 5px 3px 4px; background: none;
+}
+.mage-digit[data-ink="f"] { border: 1px dashed currentColor; background: #fff4d8c5; color: #584238; }
+.mage-digit[data-ink="s"] { border-bottom: 2px solid #8a6f5a; border-radius: 0; }
+.mage-digit[data-changed] { background: #b9d7ab; color: #234f36; }
+/* 特殊效果已经触发的牌（新数）：绿色亮边；吃到进 10 加成的牌：金色亮边。两样都有时两圈都画 */
+.mage-card[data-fired], .mage-card[data-boosted] { border-radius: 12px; outline-offset: 1px; }
+.mage-card[data-fired] { outline: 3px solid #3f9a5c; box-shadow: 0 0 0 7px rgba(63, 154, 92, .25), 0 0 18px 4px rgba(63, 154, 92, .6) !important; }
+.mage-card[data-boosted] { outline: 3px solid #d9a514; box-shadow: 0 0 0 7px rgba(217, 165, 20, .25), 0 0 18px 4px rgba(217, 165, 20, .6) !important; }
+.mage-card[data-fired][data-boosted] { outline: 3px solid #3f9a5c; box-shadow: 0 0 0 4px #fff7df, 0 0 0 8px #d9a514, 0 0 18px 6px rgba(217, 165, 20, .6) !important; }
+button.mage-digit { cursor: pointer; }
+button.mage-digit:disabled { opacity: 1; cursor: default; }
+button.mage-digit:hover:not(:disabled) { color: var(--line-edit-ink); background: var(--line-edit-paper); }
+.mage-num[data-num] { outline: 2px dashed var(--line-edit-ink); outline-offset: 2px; border-radius: 4px; cursor: pointer; }
+.mage-num[data-num-picked] { outline-style: solid; background: var(--line-edit-paper); }
+
+/* 牌 */
+.mage-page [data-card-type="attack"] { --paper-edge: #a6534d; --paper-fill: #eec3b5; --paper-ink: #853a35; }
+.mage-page [data-card-type="skill"] { --paper-edge: #527a99; --paper-fill: #c4ddec; --paper-ink: #315b7c; }
+.mage-page [data-card-type="glyph"] { --paper-edge: #5f8060; --paper-fill: #d3e0c2; --paper-ink: #2f5a3a; }
+.mage-page [data-card-type="power"] { --paper-edge: #7b5d8f; --paper-fill: #ddd0e3; --paper-ink: #5a3f70; }
+.mage-page .line-hand { overflow-x: auto; justify-content: safe center; padding: 8px 2px 2px; }
+.mage-page .line-hand .line-card { flex: 1 0 118px; min-height: clamp(206px, min(16vw, 28dvh), 270px); cursor: pointer; }
+.mage-card { gap: 5px; align-content: stretch; grid-template-rows: auto auto 1fr; }
+.mage-card[data-unplayable] .card-cost { color: #9a3d32; }
+.mage-card[data-picked] > .line-card-paper { filter: drop-shadow(0 0 2px #764916) drop-shadow(0 0 3px #764916); }
+.mage-card .card-cost { display: inline-flex; align-items: center; gap: 2px; }
+.mage-card .card-cost small { font-size: 10px; color: #6d5a4a; }
+.mage-card-rarity { font-size: 10px; rotate: 0deg; }
+.mage-card-rarity[data-rarity="basic"] { border-color: #9d876e; background: #efe1c4; color: #6d5640; }
+.mage-card-rarity[data-rarity="common"] { border-color: #948d76; background: #f5ecd2; color: #655a48; }
+.mage-card-rarity[data-rarity="uncommon"] { border-color: #7976a0; background: #e2deed; color: #514a75; }
+.mage-card-rarity[data-rarity="rare"] { border-color: #b48a39; background: #f9e3a4; color: #755019; }
+/* 近战敌人还没走到面前：意图变淡，标一个“够不着” */
+.mage-intent[data-far] > :not(.mage-far-note) { opacity: .45; }
+.mage-far-note { margin-left: 4px; padding: 1px 5px; border-radius: 8px; background: #d3e0c2; color: #2f5a3a; font-size: 11px; white-space: nowrap; }
+/* 符石的附魔槽：右下角的小圆，空槽是虚线 */
+.mage-page .line-element:not(.line-element-ghost) { position: relative; }
+.mage-socket { position: absolute; right: 3px; bottom: 3px; width: 9px; height: 9px; border-radius: 50%; border: 1.5px dashed rgba(60, 70, 45, .55); box-sizing: border-box; pointer-events: none; }
+.mage-socket[data-ench] { right: 1px; bottom: 1px; width: 15px; height: 15px; border-style: solid; border-color: #5f8060; background: #d3e0c2; color: #2f5a3a; font: normal 700 10px/12px sans-serif; text-align: center; }
+.mage-socket[data-tier="uncommon"], .mage-ench-badge[data-tier="uncommon"] { border-color: #4f6f95; background: #c9d8ea; color: #2c4868; }
+.mage-socket[data-tier="rare"], .mage-ench-badge[data-tier="rare"] { border-color: #a07a2a; background: #f0dfae; color: #6b4d10; }
+/* 魔力运转的牌名：上面一行小字是类别 */
+.mage-card-family { display: block; font-size: 10px; font-weight: 400; letter-spacing: 2px; line-height: 1.2; opacity: .7; }
+/* 两位数的符石：占 2 格，描一圈金边 */
+.line-element[data-wide] { box-shadow: 0 0 0 2px #c9a24a, 0 0 10px rgba(201, 162, 74, .6); letter-spacing: -1px; }
+.mage-ench-badge { display: inline-block; width: 22px; height: 22px; margin-right: 6px; border: 1.5px solid #5f8060; border-radius: 50%; background: #d3e0c2; color: #2f5a3a; font: normal 700 13px/20px sans-serif; text-align: center; vertical-align: middle; box-sizing: border-box; }
+.mage-page button[data-ref][data-ench] { box-shadow: 0 0 0 2px #c98a2b; border-radius: 4px; }
+.mage-page button[data-ref][data-ench="burn"] { box-shadow: 0 0 0 2px #c8442b, 0 0 6px 1px rgba(200, 68, 43, .6); }
+.mage-page button[data-ref][data-ench="frost"] { box-shadow: 0 0 0 2px #4f8fb5, 0 0 6px 1px rgba(79, 143, 181, .6); }
+.mage-page button.mage-digit[data-ink="s"] { cursor: pointer; }
+.mage-socket-note { margin: 6px 0 0; font-size: 12px; opacity: .7; }
+/* 演算式选中的敌人数字，和"谁给敌人、谁回符石栏"的对调按钮 */
+.mage-page button[data-ref][data-aimed] { outline: 3px solid #2f5a3a; outline-offset: 2px; background: #d3e0c2; }
+/* v0.26：打出前的弹窗选择（得数怎么放、解锁哪个、能量转换） */
+.mage-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-block: 14px 4px; }
+.mage-choices .quiet, .mage-choice-row .quiet { display: grid; align-content: center; justify-items: center; gap: 5px; text-align: center; border-color: #5f8060; }
+.mage-choices .quiet { min-height: 84px; padding: 12px 10px; font-size: 16px; }
+.mage-choices .quiet strong { display: inline-flex; align-items: center; gap: 5px; font-size: 18px; }
+.mage-choices .quiet b { font-size: 24px; color: #2f5a3a; }
+.mage-choices .quiet small { font-size: 14px; line-height: 1.4; color: #684b3b; }
+.mage-choices .quiet small b { font-size: 15px; }
+.mage-choices .icon, .mage-choice-row .icon { width: 18px; height: 18px; }
+/* 从牌堆里选一张牌的弹窗：牌多了就滚动，每格写牌名和效果 */
+.mage-pile-choices { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); max-height: 56vh; overflow-y: auto; padding: 2px; }
+.mage-pile-choices .quiet { min-height: 72px; }
+.mage-pile-choices .quiet small { line-height: 1.35; text-align: left; }
+.mage-choice-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 12px; }
+.mage-choice-row > span { display: inline-flex; align-items: center; gap: 5px; min-width: 118px; font-weight: 700; }
+.mage-choice-row .quiet { min-width: 58px; min-height: 44px; padding: 6px 10px; }
+.mage-choice-row em { font-style: normal; opacity: .6; }
+/* 升级前后对比 */
+.mage-compare { display: flex; align-items: center; justify-content: center; gap: 14px; margin-block: 10px 4px; }
+.mage-compare figure { margin: 0; display: grid; justify-items: center; gap: 6px; }
+.mage-compare figcaption { font-weight: 700; color: #6a4a2d; }
+.mage-compare .mage-card { width: clamp(170px, 20vw, 230px); min-height: 0; padding-bottom: 12px; }
+.mage-compare [data-side="old"] .mage-card { opacity: .82; }
+.mage-compare-arrow { font-size: 34px; color: #764916; }
+.mage-diff { background: #d9d2c0; color: inherit; border-radius: 3px; padding: 0 1px; }
+.mage-compare [data-side="new"] .mage-diff { background: #f6d76b; box-shadow: 0 0 0 2px #f6d76b; font-weight: 700; }
+.mage-compare .card-cost[data-changed] { outline: 2px dashed #8a7a66; outline-offset: 2px; }
+.mage-compare [data-side="new"] .card-cost[data-changed] { outline: 3px solid #e0b020; }
+/* 符石整理按钮、事件里的“什么都不做” */
+#mage-tidy { padding: 3px 8px; font-size: 12px; white-space: nowrap; }
+#mage-tidy:disabled { opacity: .35; }
+/* 零能涌动在行动栏里独立显示，圈内只显示本回合待分的层数。 */
+.mage-zero { display: grid; justify-items: center; align-content: start; gap: 5px; }
+.mage-zero-title { color: #654c3d; font-size: clamp(15px, 1.45vw, 19px); font-weight: 750; line-height: 1.15; white-space: nowrap; }
+.mage-zero-orb {
+  display: grid; place-items: center; inline-size: clamp(66px, 7vw, 92px); aspect-ratio: 1;
+  border: 2px solid #9d826862; border-radius: 50%;
+  color: #685447; background: transparent;
+  font: 750 clamp(32px, 4vw, 50px)/1 var(--ui-font); font-variant-numeric: tabular-nums; cursor: default;
+}
+.mage-zero-orb:disabled { opacity: 1; }
+.mage-zero-orb[data-charged]:enabled {
+  color: #35486f; border-color: #596e9b; cursor: pointer;
+  background: radial-gradient(circle at 42% 33%, #e4ecfc 0%, #bcc9ea 62%, #9da8d0 100%);
+  box-shadow: inset 0 0 0 4px #e6ecfc, inset 0 0 0 6px #6c81ab80, 0 0 0 3px #aabce959, 0 3px 8px #4d608438;
+}
+.mage-zero-orb:enabled:is(:hover, :focus-visible) { outline: 2px solid #596e9b; outline-offset: 3px; }
+.mage-zero:has([data-charged]:enabled) .mage-zero-title { color: #405780; }
+.mage-carry-bolt {
+  position: fixed; z-index: 21; translate: -50% -50%; pointer-events: none;
+  padding: 3px 8px; border: 1px solid #a6722b; border-radius: 4px 8px 6px 4px;
+  color: #5a3818; background: #ffe7a1; box-shadow: 0 0 10px #f0b852ad;
+  font: 750 17px/1 var(--ui-font); white-space: nowrap;
+}
+.mage-page .line-hand .line-card[data-carry-preview] { z-index: 4; outline: 2px solid #c89539; outline-offset: 2px; border-radius: 7px; }
+.mage-boost { margin-left: 2px; padding: 0 3px; border-radius: 3px; background: #f6d76b; color: #3a2c05; font-weight: 700; white-space: nowrap; }
+.line-options .mage-skip-option { border-style: dashed; opacity: .85; }
+.mage-card-rarity[data-rarity="curse"] { border-color: #4a4350; background: #5b5362; color: #f1e9dc; }
+.mage-page [data-card-type="curse"] { --paper-edge: #4a4350; --paper-fill: #b9b1bd; --paper-ink: #2e2833; }
+.mage-card-type {
+  justify-self: stretch; padding: 2px 4px; color: var(--paper-ink); background: var(--paper-fill);
+  border: 1px solid var(--paper-edge); border-radius: 4px 6px 4px 5px;
+  font: 700 11px/1.15 var(--ui-font); letter-spacing: .1em;
+}
+.mage-art-blank {
+  display: grid; place-items: center; width: 100%; aspect-ratio: 5 / 2; border: 1px dashed #8d755880; border-radius: 4px;
+  color: var(--paper-ink); opacity: .5; font: 700 clamp(22px, 2.4vw, 36px)/1 var(--ui-font);
+  background: repeating-linear-gradient(135deg, #0000 0 7px, #7a5f4412 7px 8px);
+}
+.mage-card .line-card-art { aspect-ratio: 5 / 2; }
+.mage-card canvas[data-mage-card-art] { object-fit: cover; }
+.mage-scene-illustration { display: block; width: 100%; height: auto; max-height: 180px; object-fit: cover; border: 1px solid #8d755888; border-radius: 4px 6px 4px 5px; }
+.mage-event-illustration { width: min(100%, 380px); max-height: 235px; margin-inline: auto; object-position: center 68%; }
+.mage-page .line-hand .line-card-name { font-size: clamp(19px, 1.6vw, 24px); letter-spacing: .03em; }
+.mage-page .mage-card .line-card-effect {
+  font-size: clamp(15px, 1.2vw, 17px); line-height: 1.5; text-align: start; overflow-wrap: anywhere;
+  color: #3e3028;
+}
+.mage-card .line-card-name sup { font-size: .6em; color: #2d6b46; }
+.mage-kw { color: #7a3d73; border-bottom: 1px dotted currentColor; cursor: help; }
+.mage-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+.mage-badges span, .mage-chip {
+  display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px; font-size: 11px; line-height: 1.5; white-space: nowrap;
+  color: #4d4033; border: 1px solid #a68f74; border-radius: 4px 6px 4px 5px; background: #fbeed2;
+}
+.mage-badges span { color: #234f36; border-color: #5f8060; background: #d8e8c8; }
+.line-options .mage-card, .line-deck .mage-card { min-height: 0; max-width: 190px; padding-bottom: 12px; }
+.line-options .mage-card small, .line-deck .mage-card small { font-size: 12px; color: #6a4a2d; font-weight: 700; }
+
+/* 敌人 */
+.mage-page .line-cell { grid-template-rows: minmax(118px, 1fr) auto; }
+.mage-intent {
+  display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; min-height: 26px; color: #8c4036; font-size: 14px; font-weight: 700;
+  border: 1px solid #b98f73; background: #fff0d6; border-radius: 3px 6px 4px 5px / 5px 3px 7px 3px; box-shadow: 1px 1px #7e583526; white-space: nowrap;
+}
+.mage-intent .icon { width: 14px; height: 14px; }
+.mage-intent[data-stunned] { color: #6c6a78; border-style: dashed; text-decoration: line-through; }
+.mage-traits { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; max-width: 100%; }
+.mage-chip[data-tone="bad"] { color: #7c3a30; border-color: #b98f73; }
+.mage-chip[data-tone="good"] { color: #2b5a41; border-color: #6c9072; background: #e3efd3; }
+.mage-chip { cursor: help; }
+.mage-foe { display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: default; }
+.mage-foe[data-pickable] { cursor: pointer; filter: drop-shadow(0 0 3px #764916); }
+.mage-foe[data-picked] { filter: drop-shadow(0 0 2px #225841) drop-shadow(0 0 5px #225841); }
+.mage-page .line-enemy-hp { display: inline-flex; align-items: center; gap: 2px; font-size: clamp(12px, 1.5vw, 15px); }
+/* 敌人的护盾：单独一个数字，排在生命前面 */
+.mage-guard {
+  display: inline-flex; align-items: center; gap: 1px; margin-inline-end: 5px; padding: 0 4px; font-weight: 750;
+  color: #2b5a41; border: 1px solid #6c9072; border-radius: 4px 6px 4px 5px; background: #e3efd3;
+}
+.mage-guard .icon { width: 13px; height: 13px; }
+.mage-page .line-tile { font-family: var(--ui-font); }
+.mage-page .line-tile[data-covered] .line-ground-number { background: #a9dcdc; border-radius: 6px; }
+.mage-floaters { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.mage-float {
+  position: absolute; translate: -50% -50%; padding: 1px 6px; font: 700 22px/1.2 var(--ui-font); white-space: nowrap;
+  color: #fff7df; background: #963d32; border-radius: 6px 9px 5px 8px; animation: mage-rise .95s ease-out forwards;
+}
+.mage-float[data-tone="block"] { background: #2f6a50; }
+.mage-float[data-tone="heal"] { background: #5a7a36; }
+.mage-float[data-tone="hurt"] { background: #7c2f4d; }
+@keyframes mage-rise { from { opacity: 0; transform: translateY(8px) scale(.8); } 18% { opacity: 1; transform: translateY(0) scale(1.08); } to { opacity: 0; transform: translateY(-38px) scale(1); } }
+
+.mage-effects { z-index: 2; }
+.mage-swap-fleck {
+  position: fixed; z-index: 20; translate: -50% -50%; min-width: 1.5em; padding: 2px 4px; text-align: center;
+  border: 1px solid #927250; border-radius: 29% 38% 27% 41%; background: #f9ebc7; color: #62475f;
+  box-shadow: 1px 2px #79554138; font: 750 20px/1.1 var(--ui-font); pointer-events: none;
+}
+.mage-page [data-drag-source] { opacity: .36; }
+.mage-page [data-swap-land] { animation: mage-digit-land .25s ease-out; }
+.mage-page .line-hand .mage-card[data-picked] > .line-card-paper { animation: mage-paper-select .18s ease-out; }
+.mage-page .line-element:is([aria-pressed="true"], [data-order]) { animation: mage-digit-land .21s ease-out; }
+.mage-page :is(.line-element, .line-tile, .mage-digit, .mage-foe, .cast, .line-end):active:not(:disabled) { scale: .94; }
+@keyframes mage-digit-land {
+  35% { scale: 1.13; filter: drop-shadow(0 0 3px #73906b); }
+}
+@keyframes mage-paper-select {
+  from { translate: 0 4px; rotate: -1.3deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mage-page [data-swap-land], .mage-page .line-hand .mage-card[data-picked] > .line-card-paper,
+  .mage-page .line-element:is([aria-pressed="true"], [data-order]) { animation: none; }
+  .mage-page .mage-float { animation-name: mage-fade; }
+}
+@keyframes mage-fade { 65%, from { opacity: 1; } to { opacity: 0; } }
+
+/* 符石栏和计量 */
+.mage-page .line-element { font-family: var(--ui-font); cursor: pointer; position: relative; }
+.mage-page .line-element-ghost { position: fixed; }
+.mage-page button[data-ref][data-order] { position: relative; }
+.mage-page :is(.line-element, button[data-ref])[data-order]::after {
+  content: attr(data-order); position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; display: grid; place-items: center;
+  font: 700 11px/1 sans-serif; color: #fff5cf; background: #764916; border-radius: 50%;
+}
+.mage-page .line-element[data-order] { outline: 2px solid #764916; outline-offset: 2px; }
+.mage-capacity {
+  margin-inline-start: -7px; color: #645247; padding: 3px 7px; border: 1px solid #a99478;
+  border-radius: 6px 5px 7px 4px; background: #f9edcf; font: 700 15px/1 var(--ui-font); white-space: nowrap;
+}
+.mage-capacity:not([data-state=""]) { color: #563b69; border-color: #957a9b; background: #e8d9e3; }
+.mage-battle-status { position: absolute; z-index: 3; inset: 8px 9px auto auto; max-width: calc(100% - 18px); }
+.mage-battle-status summary { cursor: pointer; width: fit-content; margin-inline-start: auto; padding: 2px 6px; color: #5b4466; background: #f6e8cd; border-radius: 4px; }
+.mage-battle-status > div { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 4px; margin-block-start: 4px; }
+/* 法力、奥能和抽牌堆排在符石那一行的右边，手牌独占下面一整行 */
+.mage-page .line-player { grid-template-columns: minmax(0, 1fr) clamp(115px, 13vw, 176px); }
+.mage-page .mage-resources { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; font-family: var(--ui-font); min-width: 0; }
+.mage-resource-row { display: flex; gap: 6px; }
+.mage-resource {
+  display: flex; align-items: center; gap: 8px; padding: 4px 11px 5px; color: #365a7b;
+  background: #e8e6d0; border: 1px solid #8194a0; border-radius: 7px 5px 8px 5px; white-space: nowrap;
+}
+.mage-resource[data-tone="number"] { color: #345b49; background: #e7e9cf; border-color: #82937a; }
+.mage-resource[data-empty] strong { color: #93492d; }
+.mage-resource span { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; }
+.mage-resource .icon { width: 14px; height: 14px; }
+.mage-resource strong { color: inherit; font: 700 clamp(22px, 2.1vw, 30px)/1 var(--ui-font); }
+.mage-pile-count { display: inline-block; padding: 2px 4px; border: 1px solid #a68f73; border-radius: 5px 3px 5px 4px; white-space: nowrap; font-size: 11px; }
+.mage-pile-count[data-pile="draw"] { justify-self: start; color: #415e73; }
+.mage-discard { grid-column: 1 / -1; justify-self: end; color: #82473f; background: #f7e5c7; }
+.mage-page .line-pile small { font-size: 11px; color: #6d5a4a; white-space: nowrap; }
+.mage-page .line-turn-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
+.mage-page .line-turn-actions > :is(.cast, .line-end) { min-height: clamp(50px, 4.8vw, 70px); padding: 8px 6px; font-size: clamp(16px, 1.55vw, 23px); }
+.mage-page .line-turn-actions > .cast:not(:disabled) { background-color: #315f4d; color: #fff0ca; }
+.mage-page .line-hand .line-art-button { cursor: grab; touch-action: none; }
+.mage-page .line-hand .line-card-name { cursor: grab; user-select: none; }
+.mage-card-fly {
+  position: fixed; z-index: 24; translate: -50% -50%; pointer-events: none; display: grid; place-items: center;
+  width: 58px; height: 76px; padding: 4px; border: 2px solid #66523b; border-radius: 6px 9px 6px 5px;
+  background: #f7e6c3; color: #593f42; box-shadow: inset 0 0 0 2px #b99e73, 2px 4px #66523b48;
+  font: 700 15px/1.1 var(--ui-font); text-align: center;
+}
+.mage-card-fly[data-face-down] { background: repeating-linear-gradient(42deg, #5d7091 0 6px, #536583 6px 9px); color: #fff0c8; border-color: #3f5068; font-size: 23px; }
+.mage-card-fly[data-card-type] { background: var(--paper-fill); color: var(--paper-ink); border-color: var(--paper-edge); }
+.mage-card-fly[data-drag-card] { rotate: -7deg; translate: -50% -65%; }
+.mage-page .line-field[data-card-drop] { box-shadow: inset 0 0 0 3px #48725a; }
+.mage-page .mage-foe[data-card-target] { filter: drop-shadow(0 0 5px #477455); }
+.mage-page .line-hint { font-size: 16px; max-width: min(900px, calc(100% - 24px)); }
+.mage-page .vital .mage-digit { min-height: 1.2em; }
+
+/* 弹窗 */
+.mage-page dialog { width: min(900px, 100% - 28px); max-height: 88dvh; }
+.mage-page dialog .dialog-inner :is(p, li), .mage-page .line-route > p { font-size: 16px; line-height: 1.55; }
+.mage-page dialog h3 { margin: 14px 0 4px; font: 700 17px/1.2 var(--ui-font); color: #5a3f70; }
+.mage-page dialog table { border-collapse: collapse; width: 100%; font-size: 15px; }
+.mage-page dialog td, .mage-page dialog th { padding: 3px 8px; border-bottom: 1px solid #c9b596; text-align: left; vertical-align: top; }
+.mage-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; font-size: 12px; }
+.mage-page .line-deck { grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); align-items: start; }
+.mage-route-note { font-size: 14px; color: #684b3b; }
+.mage-page .line-kicker { font-size: 14px; }
+@media (max-width: 900px) {
+  .mage-traits .mage-chip { font-size: 11px; padding: 0 3px; }
+  .mage-intent { font-size: 15px; padding: 1px 3px; }
+}
+@media (max-width: 700px) {
+  .mage-page .line-player { grid-template-columns: minmax(0, 1fr); align-items: end; }
+  .mage-page .line-hand { grid-column: 1 / -1; grid-row: 2; flex-wrap: nowrap; overscroll-behavior-inline: contain; }
+  .mage-page .line-hand .line-card { flex: 0 0 clamp(114px, 34vw, 154px); }
+  .mage-page .line-turn-actions { grid-column: 1; grid-row: 1; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .mage-page .line-elements { flex-wrap: wrap; }
+  .mage-page .line-turn-actions > :is(.cast, .line-end) { font-size: clamp(13px, 3vw, 18px); }
+}
+
+.mage-rotate {
+  position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; overflow: auto;
+  padding: 24px; background: repeating-linear-gradient(103deg, #a2855b12 0 1px, transparent 1px 6px), #eee0c0;
+}
+.mage-rotate-card {
+  width: min(100%, 320px); padding: 28px 20px; text-align: center;
+  border: 1px solid #a28c6e; border-radius: 11px 8px 14px 9px; background: #fbefd2;
+  box-shadow: inset 0 0 0 3px #fae7be, 2px 4px #77573c2b;
+}
+.mage-rotate-card h2 { font-size: 25px; }
+.mage-rotate-card p { font-size: 15px; line-height: 1.5; margin: 9px 0 0; }
+.mage-rotate-card button { margin-block-start: 16px; margin-inline: auto; min-height: 45px; }
+.mage-rotate-icon {
+  display: inline-block; width: 54px; height: 32px; margin-block-end: 12px; position: relative;
+  border: 2px solid #6b7759; border-radius: 5px 7px 5px 6px; rotate: -8deg;
+}
+.mage-rotate-icon::after { content: ""; position: absolute; inset: 7px 6px; border-inline-end: 2px solid #6b7759; }
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .mage-page {
+    box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .mage-page .line-header { min-height: 36px; padding: 3px 10px; gap: 8px; }
+  .mage-page .line-header .header-actions { flex-wrap: nowrap; gap: 3px; }
+  .mage-page .line-header .status { gap: 3px; }
+  .mage-page .line-header .vital { padding-inline: 5px; }
+  .mage-page .mage-act { padding-inline: 4px; }
+  .mage-page .line-header :is(.quiet, .vital) { padding-block: 3px; }
+  .mage-page .line-header .icon-button { min-height: 28px; }
+  .mage-page .line-field { min-height: 113px; padding: 2px 14px 21px; }
+  .mage-page .line-cell { grid-template-rows: minmax(65px, 1fr) auto; }
+  .mage-page .line-actor { gap: 0; }
+  .mage-page .line-portrait { width: clamp(32px, 11dvh, 63px); }
+  .mage-page .mage-intent { min-height: 20px; }
+  .mage-page :is(.line-enemy-hp, .mage-self-hp) { font-size: 15px; }
+  .mage-page .line-tile { height: 28px; font-size: 21px; padding-bottom: 4px; }
+  .mage-page .line-move, .mage-page .line-enemy-name { display: none; }
+  .mage-page .line-hint { inset: auto 8px calc(100% + 1px); max-width: calc(100% - 16px); font-size: 13px; line-height: 1.2; padding: 3px 6px; }
+  .mage-page .line-dock { padding: 3px 9px 4px; }
+  .mage-page .line-elements { min-height: 34px; gap: 4px; }
+  .mage-page #mage-tidy { padding-inline: 4px; }
+  .mage-page .line-element-tray { gap: 4px; }
+  .mage-page .line-elements .line-element { min-width: 27px; min-height: 30px; padding: 2px 3px; }
+  .mage-page .line-element-number { font-size: 19px; }
+  .mage-page .line-player { grid-template-columns: minmax(0, 1fr) minmax(145px, 22%); gap: 7px; padding-top: 4px; }
+  .mage-page .mage-resources, .mage-page .mage-resource-row { gap: 4px; }
+  .mage-page .mage-resource { padding: 2px 4px; gap: 3px; }
+  .mage-page .mage-resource span { gap: 2px; }
+  .mage-page .mage-resource .icon { width: 11px; height: 11px; }
+  .mage-page .mage-move { display: none; }
+  .mage-page .mage-resource strong { font-size: clamp(21px, 6.2dvh, 28px); }
+  .mage-page .mage-pile-count { font-size: 10px; padding: 2px; }
+  .mage-page .line-hand {
+    grid-column: 1; grid-row: 1; flex-wrap: nowrap; align-items: stretch; min-height: 0; padding: 6px 2px 2px;
+  }
+  .mage-page .line-hand .line-card { flex: 0 0 clamp(117px, 17vw, 148px); min-height: 0; gap: 3px; padding: 23px 6px 6px; }
+  .mage-page .line-hand .line-card-art, .mage-page .line-hand .mage-art-blank { max-height: clamp(26px, 9dvh, 45px); }
+  .mage-page .line-hand .line-card-name { font-size: 17px; }
+  .mage-page .line-hand .line-card-effect { font-size: 14px; line-height: 1.35; max-height: 76px; overflow-y: auto; }
+  .mage-page .line-hand .mage-card-type { padding-block: 1px; font-size: 10px; }
+  .mage-page .line-hand :is(.card-cost, .line-card-target) { top: 2px; }
+  .mage-page .line-turn-actions { grid-column: 2; grid-row: 1; grid-template-columns: minmax(61px, .85fr) minmax(0, 1fr); align-self: start; gap: 5px 7px; }
+  .mage-page .mage-zero { grid-column: 1; grid-row: 1 / 4; padding-block: 3px; }
+  .mage-page .mage-zero-title { font-size: 14px; }
+  .mage-page .mage-zero-orb { inline-size: clamp(52px, 8.8vw, 68px); font-size: 31px; }
+  .mage-page .line-turn-actions > :is(.cast, .line-end, .mage-discard) { grid-column: 2; }
+
+  .mage-page .line-turn-actions > :is(.cast, .line-end) { min-height: 43px; font-size: 15px; padding: 3px; }
+}
+
+@media (orientation: landscape) and (max-height: 355px) {
+  .mage-page .line-field { min-height: 88px; padding-block: 1px 13px; }
+  .mage-page .line-cell { grid-template-rows: minmax(48px, 1fr) auto; }
+  .mage-page .line-portrait { width: 34px; }
+  .mage-page .line-tile { height: 21px; padding: 0; }
+  .mage-page .mage-intent { line-height: 1; }
+  .mage-page .mage-intent .icon { width: 11px; height: 11px; }
+  .mage-page .line-hint { padding-block: 2px; }
+  .mage-page .line-turn-actions > :is(.cast, .line-end) { min-height: 38px; }
+  .mage-page .line-elements { min-height: 32px; }
+  .mage-page .line-elements .line-element { min-height: 27px; }
+  .mage-page .line-hand .line-card { padding-block: 20px 4px; }
+  .mage-page .line-hand .line-card-art, .mage-page .line-hand .mage-art-blank { max-height: 24px; }
+  .mage-page .line-hand .line-card-effect { max-height: 59px; padding-top: 3px; }
+}
+
+/* ── 敌人和自己的信息牌 ── */
+.mage-plate { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px 6px; width: max-content; max-width: 132%; }
+/* 一格只有一列，列宽就是格子宽：内容比格子宽时往两边均匀溢出，而不是只往右挤 */
+.mage-page .line-actor { grid-template-columns: minmax(0, 1fr); }
+/* 自己的信息竖着排，免得挤到 1 号格的敌人；最右一格的信息靠右，免得被画面边缘切掉 */
+.line-cell[data-player-position] .mage-plate { flex-direction: column; gap: 2px; }
+.line-cell:last-child .line-actor > :is(.mage-plate, .mage-traits, .line-enemy-name) { justify-self: end; justify-content: flex-end; }
+.mage-self-hp { display: inline-flex; align-items: center; gap: 2px; color: #864038; font-weight: 750; white-space: nowrap; cursor: help; }
+.mage-self-hp .icon { width: 13px; height: 13px; }
+.mage-self-hp small { font-size: .68em; opacity: .8; }
+.mage-incoming { font-size: 13px; cursor: help; }
+.mage-incoming[data-tone="bad"] { color: #fff7df; background: #963d32; border-color: #7a2f27; }
+.mage-incoming[data-tone="safe"] { color: #fff7df; background: #2f6a50; border-color: #24543f; }
+.mage-intent { cursor: help; }
+
+/* 敌人下回合的走向：从脚下指到目的地的虚线箭头 */
+.mage-page { --mage-tile-h: clamp(43px, 6.1vw, 64px); }
+.mage-move {
+  position: absolute; z-index: -1; bottom: calc(var(--mage-tile-h) - 2px); height: 0; pointer-events: none;
+  width: calc(var(--steps) * 100% - 26%); border-top: 3px dashed #8c5a3acc;
+}
+.mage-move[data-dir="right"] { left: 62%; }
+.mage-move[data-dir="left"] { right: 62%; }
+.mage-move::after { content: ""; position: absolute; top: -8px; border: 6.5px solid transparent; }
+.mage-move[data-dir="right"]::after { right: -9px; border-left: 10px solid #8c5a3a; border-right: 0; }
+.mage-move[data-dir="left"]::after { left: -9px; border-right: 10px solid #8c5a3a; border-left: 0; }
+
+/* 顶栏：生命和上限在同一个框里 */
+.mage-vital-max { margin-inline-start: -5px; opacity: .72; }
+
+/* 点一下弹出的说明 */
+.mage-tip {
+  position: fixed; z-index: 60; max-width: min(360px, calc(100vw - 16px)); padding: 8px 11px; pointer-events: none;
+  color: #fff5d8; background: #4a3540; border-radius: 7px 10px 6px 9px; box-shadow: 2px 4px #4a354033;
+  font: 400 16px/1.5 var(--ui-font); text-align: start; white-space: normal;
+}
+
+/* 牌面效果里的数字：比正文大一号，它们是这个游戏的主角 */
+.mage-page .mage-card .line-card-effect .mage-digit { font-size: 1.3em; min-width: 1.3em; min-height: 1.3em; margin-inline: 1px; }
+
+/* ── 战利品和商店：居中，牌放大 ── */
+.mage-page .line-route:is([data-screen="reward"], [data-screen="shop"]) { text-align: center; }
+.mage-page .line-route:is([data-screen="reward"], [data-screen="shop"]) .line-options {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: clamp(14px, 2.4vw, 34px); margin-block: 26px;
+}
+.mage-page .line-route:is([data-screen="reward"], [data-screen="shop"]) .line-options > * { width: clamp(168px, 17vw, 236px); max-width: none; }
+.mage-page .line-route:is([data-screen="reward"], [data-screen="shop"]) .mage-card { padding-bottom: 14px; }
+.mage-page .line-route:is([data-screen="reward"], [data-screen="shop"]) .mage-card .line-card-name { font-size: clamp(21px, 1.9vw, 27px); }
+.mage-page .line-route:is([data-screen="reward"], [data-screen="shop"]) :is(.line-footer, .line-path) { justify-content: center; }
+.mage-page .line-route:is([data-screen="reward"], [data-screen="shop"]) .line-footer .quiet { min-height: 46px; padding: 8px 28px; font-size: 16px; }
+.mage-route-note { display: block; }
+.mage-lean {
+  display: inline-block; margin: 0 auto 3px; padding: 1px 8px; cursor: help; white-space: nowrap;
+  color: #234f36; border: 1px solid #5f8060; border-radius: 4px 6px 4px 5px; background: #d8e8c8; font-size: 12px;
+}
+.mage-card small:has(.mage-lean) { display: grid; justify-items: center; gap: 2px; }
+
+/* ── 桌面尺寸：放大能换的数字和敌人信息，手牌改成叠放 ── */
+@media (min-width: 901px) and (min-height: 541px) {
+  /* 能换的数字是拖放的目标，至少 27px 见方 */
+  .mage-page .line-hand .line-card-effect { line-height: 1.7; }
+  .mage-page .line-hand .line-card-effect .mage-digit { font-size: 1.55em; min-width: 1.4em; min-height: 1.4em; }
+  .mage-page .line-hand .line-card:has(> .card-cost) { padding-top: 45px; }
+  .mage-page .line-hand .card-cost { font-size: 21px; }
+  .mage-page .line-hand .card-cost .mage-digit { min-width: 1.3em; min-height: 1.3em; }
+
+  .mage-page .line-enemy-name { font-size: 15px; }
+  .mage-page .mage-intent { font-size: 20px; min-height: 34px; padding: 2px 7px; }
+  .mage-page .mage-intent .icon { width: 17px; height: 17px; }
+  .mage-page .mage-incoming { font-size: 15px; min-height: 30px; }
+  .mage-page .line-enemy-hp, .mage-page .mage-self-hp { font-size: 20px; }
+  .mage-page :is(.line-enemy-hp, .mage-self-hp) .icon { width: 16px; height: 16px; }
+  .mage-page :is(.mage-intent, .line-enemy-hp) .mage-digit { min-width: 1.35em; min-height: 1.4em; }
+  .mage-page .mage-traits { gap: 3px; }
+  .mage-page .mage-traits .mage-chip { font-size: 13px; padding: 2px 6px; }
+  .mage-page .mage-traits .mage-chip .mage-digit { font-size: 1.3em; min-width: 1.45em; min-height: 1.45em; }
+  .mage-page .line-cell { grid-template-rows: minmax(150px, 1fr) auto; }
+
+  /* 手牌：放得下就并排，放不下就一张压一张，不出滚动条 */
+  .mage-page .line-hand {
+    container-type: inline-size; overflow: visible; justify-content: center; gap: 0; padding: 14px 2px 2px;
+    --card-w: clamp(152px, min(13.8vw, 26dvh), 208px);
+  }
+  .mage-page .line-hand .line-card { flex: 0 0 var(--card-w); max-width: none; transition: translate .12s ease-out; }
+  .mage-page .line-hand .line-card + .line-card { margin-inline-start: min(12px, calc((100cqi - var(--n) * var(--card-w)) / (var(--n) - 1))); }
+  .mage-page .line-hand .line-card:is(:hover, :focus-within, [data-selected-card], [data-peek]) { z-index: 3; }
+  .mage-page .line-hand .line-card:is(:hover, [data-peek]):not([data-selected-card]) { translate: 0 -8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mage-page .line-hand .line-card { transition: none; }
+}
+
+/* act label in the header */
+.mage-act { align-self: center; padding: 2px 8px; border: 1px dashed currentColor; border-radius: 999px; font-size: 13px; opacity: .78; white-space: nowrap; }
+.mage-act b { font-size: 15px; }
+
+/* relics: round one-character badges */
+.mage-relics { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.mage-relic { display: inline-grid; place-items: center; inline-size: 26px; block-size: 26px; flex: none; border: 1.5px solid currentColor; border-radius: 50%; font-size: 14px; font-weight: 700; line-height: 1; background: rgba(255, 250, 235, .85); color: #6b4a2b; cursor: help; }
+.mage-relic[data-tier="boss"] { color: #9a3b2e; box-shadow: 0 0 0 2px rgba(154, 59, 46, .18); }
+.mage-relic[data-tier="uncommon"] { color: #2f5f8a; }
+.mage-relic[data-tier="rare"] { color: #a0741a; box-shadow: 0 0 0 2px rgba(160, 116, 26, .2); }
+.mage-relic[data-tier="start"] { color: #3f6a5a; }
+.mage-relic[data-used] { opacity: .38; text-decoration: line-through; }
+.mage-relic canvas { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.line-options .mage-relic { inline-size: 40px; block-size: 40px; font-size: 21px; margin-block-end: 6px; }
+.mage-loot .mage-relic { margin-inline-end: 6px; vertical-align: middle; }
+.line-route[data-screen="boon"] .line-options { justify-content: center; }
+@media (max-width: 900px), (max-height: 540px) { .mage-relic { inline-size: 20px; block-size: 20px; font-size: 11px; } }
+/* swappable number on a relic */
+.mage-relic-num { display: inline-flex; align-items: center; margin-inline: -2px 4px; }
+.mage-relic-num .mage-digit { font-size: 15px; min-inline-size: 0; padding-inline: 3px; }
+
+/* Keep five-digit values together inside a narrow card. */
+.mage-page .mage-card .line-card-effect .mage-num[data-long] .mage-digit {
+  font-size: 1em; min-width: 1em; min-height: 1.3em; margin-inline: 0;
+}
+
+/* many relics: let the status row wrap instead of running off the edge */
+.mage-page .line-header .status { flex-wrap: wrap; row-gap: 4px; min-inline-size: 0; }
+.mage-relics { min-inline-size: 0; row-gap: 3px; }
