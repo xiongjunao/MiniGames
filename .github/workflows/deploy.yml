@@ -39,7 +39,12 @@ jobs:
           for dir in */; do
             name="${dir%/}"
             case "$name" in
-              .git|.github|_site|node_modules) continue ;;
+              .git|.github|_site|node_modules|juyuan-galley-demo) continue ;;
+              Coordinate-Lab)
+                mkdir -p "_site/$name/zero-energy"
+                cp -r "$name/zero-energy/." "_site/$name/zero-energy/"
+                continue
+                ;;
             esac
 
             if [ -f "$name/package.json" ]; then
