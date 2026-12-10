@@ -39,7 +39,7 @@ const mageRelicIllustrations = {
 const mageArtPalettes = {
   attack: ["#5d303e", "#ad665f", "#f2c48c"],
   skill: ["#2f4c62", "#65899b", "#bedee6"],
-  glyph: ["#354f42", "#729070", "#d4e5ad"],
+  glyph: ["#4f3a22", "#9c7a4c", "#efdcb0"],
   power: ["#463954", "#886d9a", "#e0c7e9"],
   curse: ["#443c48", "#746472", "#d5b9af"],
   relic: ["#60483e", "#9a775b", "#f1cf88"]

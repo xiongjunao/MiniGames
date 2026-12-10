@@ -114,7 +114,7 @@
 
 .mage-market-card[data-card-type="attack"] { --market-card-edge: #986156; --market-card-paper: #ecd0be; }
 .mage-market-card[data-card-type="skill"] { --market-card-edge: #55758a; --market-card-paper: #d8e6e4; }
-.mage-market-card[data-card-type="glyph"] { --market-card-edge: #61845f; --market-card-paper: #e1e9c9; }
+.mage-market-card[data-card-type="glyph"] { --market-card-edge: #9a7440; --market-card-paper: #ecd9b2; }
 .mage-market-card[data-rarity="rare"] { box-shadow: 1px 4px 4px #2b171961, inset 0 0 0 1px #9b6d29; }
 .mage-market-cards > :nth-child(odd) .mage-market-card { transform: rotate(-3deg); }
 .mage-market-cards > :nth-child(even) .mage-market-card { transform: rotate(2deg); }
@@ -150,8 +150,8 @@
 }
 
 .mage-market-charm {
-  --market-gem: #82b094;
-  --market-gem-light: #dbf0bc;
+  --market-gem: #a9a39a;
+  --market-gem-light: #efe9dd;
   display: grid;
   place-items: center;
   width: clamp(40px, 5.4vw, 55px);

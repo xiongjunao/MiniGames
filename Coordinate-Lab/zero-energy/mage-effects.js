@@ -6,7 +6,7 @@ const mageInk = {
   ink: ["#6c527c", "#e9d3ee"],
   shell: ["#8b5644", "#f4dcb4"],
   boss: ["#753d57", "#f4c8d6"],
-  ward: ["#42715e", "#dfeec6"],
+  ward: ["#3f6585", "#dbe7f0"],
   sweep: ["#537e92", "#d8eee9"]
 };
 

@@ -13,28 +13,47 @@
 }
 .mage-digit[data-ink="f"] { border: 1px dashed currentColor; background: #fff4d8c5; color: #584238; }
 .mage-digit[data-ink="s"] { border-bottom: 2px solid #8a6f5a; border-radius: 0; }
-.mage-digit[data-changed] { background: #b9d7ab; color: #234f36; }
-/* 特殊效果已经触发的牌（新数）：绿色亮边；吃到进 10 加成的牌：金色亮边。两样都有时两圈都画 */
+/* v0.36 统一颜色：绿 = 当前操作里能点 / 能选的目标（虚线框 + 浅绿底），深绿 = 已经选中（实线框）；
+   红 = 这回合已经进过 10 的数位（下回合恢复）；金 = 进 10 本身（按钮、加成、“进 10”标记）。
+   改过的数字（data-changed）不再变色——它只是普通的数字；魔力运转 / 替换写进去的那一下有个落地小动画 */
+.mage-page {
+  --mage-pick-ink: #2b7a46; --mage-pick-paper: #d7eecb;
+  --mage-picked-ink: #1b5530; --mage-picked-paper: #a9d6a0;
+  --mage-carried-ink: #b8352a; --mage-carried-paper: #fbdcd5;
+  /* v0.37 绿色只留给“可选 / 已选”，别的地方换成：有利的状态、牌上的提示 = 琥珀；护盾 = 蓝；符石、奥能 = 青灰；魔力运转牌 = 黄铜 */
+  --mage-good-ink: #7a4f12; --mage-good-edge: #c19a4c; --mage-good-paper: #f7e7bd;
+  --mage-note-ink: #5e4219; --mage-note-edge: #a98552; --mage-note-paper: #f3e3c3;
+  --mage-shield-ink: #2f5577; --mage-shield-edge: #7f9db5; --mage-shield-paper: #e1eaf0; --mage-shield-deep: #3a5f86;
+  --mage-slate-ink: #364359; --mage-slate-line: #8b95a8;
+  --mage-brass-ink: #5e4220; --mage-brass-edge: #9a7440; --mage-brass-paper: #ecd9b2;
+  /* coordinate.css 的 --mint（键盘焦点框、护盾图标）在这页改成护盾蓝 */
+  --mint: var(--mage-shield-deep);
+}
+/* 特殊效果已经触发的牌（新数）：紫色亮边（和关键词同色，绿色留给“能选”）；吃到进 10 加成的牌：金色亮边。两样都有时两圈都画 */
 .mage-card[data-fired], .mage-card[data-boosted] { border-radius: 12px; outline-offset: 1px; }
-.mage-card[data-fired] { outline: 3px solid #3f9a5c; box-shadow: 0 0 0 7px rgba(63, 154, 92, .25), 0 0 18px 4px rgba(63, 154, 92, .6) !important; }
+.mage-card[data-fired] { outline: 3px solid #8a4a85; box-shadow: 0 0 0 7px rgba(138, 74, 133, .22), 0 0 18px 4px rgba(138, 74, 133, .55) !important; }
 .mage-card[data-boosted] { outline: 3px solid #d9a514; box-shadow: 0 0 0 7px rgba(217, 165, 20, .25), 0 0 18px 4px rgba(217, 165, 20, .6) !important; }
-.mage-card[data-fired][data-boosted] { outline: 3px solid #3f9a5c; box-shadow: 0 0 0 4px #fff7df, 0 0 0 8px #d9a514, 0 0 18px 6px rgba(217, 165, 20, .6) !important; }
+.mage-card[data-fired][data-boosted] { outline: 3px solid #8a4a85; box-shadow: 0 0 0 4px #fff7df, 0 0 0 8px #d9a514, 0 0 18px 6px rgba(217, 165, 20, .6) !important; }
 button.mage-digit { cursor: pointer; }
 button.mage-digit:disabled { opacity: 1; cursor: default; }
 button.mage-digit:hover:not(:disabled) { color: var(--line-edit-ink); background: var(--line-edit-paper); }
-.mage-num[data-num] { outline: 2px dashed var(--line-edit-ink); outline-offset: 2px; border-radius: 4px; cursor: pointer; }
-.mage-num[data-num-picked] { outline-style: solid; background: var(--line-edit-paper); }
+/* 要选“一个数”的牌（两位都是游离的数）：能选的数绿色虚线框，选中的深绿实线框 */
+.mage-num[data-num] { outline: 2px dashed var(--mage-pick-ink); outline-offset: 2px; border-radius: 4px; cursor: pointer; background: var(--mage-pick-paper); }
+.mage-num[data-num-picked] { outline: 3px solid var(--mage-picked-ink); background: var(--mage-picked-paper); }
 
 /* 牌 */
 .mage-page [data-card-type="attack"] { --paper-edge: #a6534d; --paper-fill: #eec3b5; --paper-ink: #853a35; }
 .mage-page [data-card-type="skill"] { --paper-edge: #527a99; --paper-fill: #c4ddec; --paper-ink: #315b7c; }
-.mage-page [data-card-type="glyph"] { --paper-edge: #5f8060; --paper-fill: #d3e0c2; --paper-ink: #2f5a3a; }
+.mage-page [data-card-type="glyph"] { --paper-edge: var(--mage-brass-edge); --paper-fill: var(--mage-brass-paper); --paper-ink: var(--mage-brass-ink); }
 .mage-page [data-card-type="power"] { --paper-edge: #7b5d8f; --paper-fill: #ddd0e3; --paper-ink: #5a3f70; }
 .mage-page .line-hand { overflow-x: auto; justify-content: safe center; padding: 8px 2px 2px; }
 .mage-page .line-hand .line-card { flex: 1 0 118px; min-height: clamp(206px, min(16vw, 28dvh), 270px); cursor: pointer; }
 .mage-card { gap: 5px; align-content: stretch; grid-template-rows: auto auto 1fr; }
 .mage-card[data-unplayable] .card-cost { color: #9a3d32; }
-.mage-card[data-picked] > .line-card-paper { filter: drop-shadow(0 0 2px #764916) drop-shadow(0 0 3px #764916); }
+/* 要选另一张手牌时：能选的牌绿色虚线框，选中的深绿实线框（盖过新数 / 进 10 加成的边框颜色，它们的光晕还在） */
+.mage-page .mage-card[data-pick-option] { outline: 3px dashed var(--mage-pick-ink); outline-offset: 2px; border-radius: 12px; }
+.mage-page .mage-card[data-picked] { outline: 3px solid var(--mage-picked-ink); outline-offset: 2px; border-radius: 12px; }
+.mage-card[data-picked] > .line-card-paper { filter: drop-shadow(0 0 2px var(--mage-picked-ink)) drop-shadow(0 0 3px var(--mage-picked-ink)); }
 .mage-card .card-cost { display: inline-flex; align-items: center; gap: 2px; }
 .mage-card .card-cost small { font-size: 10px; color: #6d5a4a; }
 .mage-card-rarity { font-size: 10px; rotate: 0deg; }
@@ -44,31 +63,82 @@ button.mage-digit:hover:not(:disabled) { color: var(--line-edit-ink); background
 .mage-card-rarity[data-rarity="rare"] { border-color: #b48a39; background: #f9e3a4; color: #755019; }
 /* 近战敌人还没走到面前：意图变淡，标一个“够不着” */
 .mage-intent[data-far] > :not(.mage-far-note) { opacity: .45; }
-.mage-far-note { margin-left: 4px; padding: 1px 5px; border-radius: 8px; background: #d3e0c2; color: #2f5a3a; font-size: 11px; white-space: nowrap; }
+.mage-far-note { margin-left: 4px; padding: 1px 5px; border-radius: 8px; background: var(--mage-good-paper); color: var(--mage-good-ink); font-size: 11px; white-space: nowrap; }
+/* 符石：青灰色的石子（line.css 原来的灰绿留给“可选”）。按下 / 拖着的照旧是深绿（已选），借来的照旧是土黄，进过 10 的红色在下面 */
+.mage-page .line-element:not([aria-pressed="true"], .line-element-ghost, [aria-label*="借来"]) {
+  color: var(--mage-slate-ink); border-color: #7e889ac9;
+  background: repeating-linear-gradient(111deg, #46506a0c 0 1px, transparent 1px 4px), radial-gradient(ellipse at 37% 21%, #eeede6, #c3cad4);
+}
+.mage-page .line-element:not([aria-pressed="true"], .line-element-ghost, [aria-label*="借来"], [data-wide]) {
+  box-shadow: inset 1px 1px 0 2px #f6eed580, inset -2px -3px #5e6b8235, 1px 2px #5e6b8247;
+}
+.mage-page .line-element small, .mage-page .line-elements h2 { color: #5b6170; }
 /* 符石的附魔槽：右下角的小圆，空槽是虚线 */
 .mage-page .line-element:not(.line-element-ghost) { position: relative; }
-.mage-socket { position: absolute; right: 3px; bottom: 3px; width: 9px; height: 9px; border-radius: 50%; border: 1.5px dashed rgba(60, 70, 45, .55); box-sizing: border-box; pointer-events: none; }
-.mage-socket[data-ench] { right: 1px; bottom: 1px; width: 15px; height: 15px; border-style: solid; border-color: #5f8060; background: #d3e0c2; color: #2f5a3a; font: normal 700 10px/12px sans-serif; text-align: center; }
+.mage-socket { position: absolute; right: 3px; bottom: 3px; width: 9px; height: 9px; border-radius: 50%; border: 1.5px dashed rgba(94, 74, 54, .5); box-sizing: border-box; pointer-events: none; }
+.mage-socket[data-ench] { right: 1px; bottom: 1px; width: 15px; height: 15px; border-style: solid; border-color: #8e7458; background: #eadcc4; color: #5a4330; font: normal 700 10px/12px sans-serif; text-align: center; }
 .mage-socket[data-tier="uncommon"], .mage-ench-badge[data-tier="uncommon"] { border-color: #4f6f95; background: #c9d8ea; color: #2c4868; }
 .mage-socket[data-tier="rare"], .mage-ench-badge[data-tier="rare"] { border-color: #a07a2a; background: #f0dfae; color: #6b4d10; }
 /* 魔力运转的牌名：上面一行小字是类别 */
 .mage-card-family { display: block; font-size: 10px; font-weight: 400; letter-spacing: 2px; line-height: 1.2; opacity: .7; }
 /* 两位数的符石：占 2 格，描一圈金边 */
 .line-element[data-wide] { box-shadow: 0 0 0 2px #c9a24a, 0 0 10px rgba(201, 162, 74, .6); letter-spacing: -1px; }
-.mage-ench-badge { display: inline-block; width: 22px; height: 22px; margin-right: 6px; border: 1.5px solid #5f8060; border-radius: 50%; background: #d3e0c2; color: #2f5a3a; font: normal 700 13px/20px sans-serif; text-align: center; vertical-align: middle; box-sizing: border-box; }
+.mage-ench-badge { display: inline-block; width: 22px; height: 22px; margin-right: 6px; border: 1.5px solid #8e7458; border-radius: 50%; background: #eadcc4; color: #5a4330; font: normal 700 13px/20px sans-serif; text-align: center; vertical-align: middle; box-sizing: border-box; }
 .mage-page button[data-ref][data-ench] { box-shadow: 0 0 0 2px #c98a2b; border-radius: 4px; }
 .mage-page button[data-ref][data-ench="burn"] { box-shadow: 0 0 0 2px #c8442b, 0 0 6px 1px rgba(200, 68, 43, .6); }
 .mage-page button[data-ref][data-ench="frost"] { box-shadow: 0 0 0 2px #4f8fb5, 0 0 6px 1px rgba(79, 143, 181, .6); }
 .mage-page button.mage-digit[data-ink="s"] { cursor: pointer; }
 .mage-socket-note { margin: 6px 0 0; font-size: 12px; opacity: .7; }
-/* 演算式选中的敌人数字，和"谁给敌人、谁回符石栏"的对调按钮 */
-.mage-page button[data-ref][data-aimed] { outline: 3px solid #2f5a3a; outline-offset: 2px; background: #d3e0c2; }
+/* 能点的数字（拿着符石时能换的、选魔力运转时能拿去算的）：绿色虚线框 + 浅绿底。顶栏里解锁的数字也一样 */
+.mage-page .line-fight button[data-drop-option], .mage-page button[data-ref][data-drop-option] {
+  color: var(--mage-pick-ink); background: var(--mage-pick-paper); outline: 2px dashed var(--mage-pick-ink); outline-offset: 1px;
+}
+.mage-page button[data-ref][data-drop-option]:hover:not(:disabled) { color: #fff; background: var(--mage-pick-ink); }
+/* 拖着符石悬在上面：深绿实底 */
+.mage-page .line-fight button[data-drop-hover], .mage-page button[data-ref][data-drop-hover] {
+  color: #fff; background: var(--mage-picked-ink); outline: 3px solid var(--mage-picked-ink); outline-offset: 2px;
+}
+/* 已经选中拿去算的数字：深绿实线框 */
+.mage-page button[data-ref][data-aimed] { outline: 3px solid var(--mage-picked-ink); outline-offset: 2px; background: var(--mage-picked-paper); color: var(--mage-picked-ink); }
+/* 地面数字：能点 = 绿色虚线框，选中 = 深绿实底 */
+.mage-page .line-tile[data-editable-ground] .line-ground-number { outline-color: var(--mage-pick-ink); color: var(--mage-pick-ink); background: var(--mage-pick-paper); }
+/* 能编辑的地面格（星界地图、被效果改过数字的格子，v0.37）：平时和牌上的游离位一样画虚线框；能点 / 选中时让给上面的样式 */
+.mage-page .line-tile[data-open-ground]:not([data-editable-ground], [data-swap-choice], [data-drop-option], [data-drop-hover], [data-aimed]) .line-ground-number {
+  outline: 1px dashed currentColor; outline-offset: -1px; border-radius: 3px 5px 3px 4px; background: #fff4d8c5;
+}
+.mage-page .line-tile[data-swap-choice] .line-ground-number { outline: 2px solid #effae9; color: #fff; background: var(--mage-picked-ink); box-shadow: 0 0 0 4px var(--mage-picked-ink); }
+/* 要选符石的牌：能选的符石外面一圈绿色虚线；选中的（标着先后的）深绿实线 */
+.mage-page .line-element[data-pick-option]:not(.line-element-ghost) { outline: 2px dashed var(--mage-pick-ink); outline-offset: 3px; }
+/* 弹窗里点一颗符石来附魔 / 处理：这些符石现在都能选，同样画绿色虚线 */
+.mage-page dialog button.line-element:not(:disabled) { outline: 2px dashed var(--mage-pick-ink); outline-offset: 3px; }
+
+/* 这回合已经进过 10 的数位：红字、红框、浅红底，下回合恢复 */
+.mage-page .mage-digit[data-carried] { color: var(--mage-carried-ink); background: var(--mage-carried-paper); border-color: var(--mage-carried-ink); }
+.mage-page .mage-digit[data-carried]:not([data-ink]), .mage-page .mage-digit[data-carried][data-ink="c"] { border: 1px solid var(--mage-carried-ink); }
+.mage-page .mage-digit[data-carried][data-ink="s"] { border-bottom-color: var(--mage-carried-ink); }
+.mage-page .line-tile[data-carried] .line-ground-number { color: var(--mage-carried-ink); background: var(--mage-carried-paper); border-radius: 5px 4px 6px 4px; box-shadow: inset 0 0 0 2px var(--mage-carried-ink); }
+.mage-page .line-element[data-carried] { box-shadow: inset 0 0 0 2px var(--mage-carried-ink), 1px 2px #5e6b8247; }
+.mage-page .line-element[data-carried]:not([aria-pressed="true"], .line-element-ghost) { color: var(--mage-carried-ink); background: radial-gradient(ellipse at 37% 21%, #fdebe6, #efbcb1); border-color: var(--mage-carried-ink); }
+/* 红和绿撞上（进过 10 的数字现在又能选）：绿色的框和底照旧（能选优先），数字和内框保持红色——一眼看出“能选，但这回合再变 0 不算” */
+.mage-page button.mage-digit[data-carried]:is([data-drop-option], [data-aimed], [data-drop-hover]) { border: 2px solid var(--mage-carried-ink); }
+.mage-page button.mage-digit[data-carried]:is([data-drop-option], [data-aimed]):not(:hover) { color: var(--mage-carried-ink); }
+.mage-page .line-tile[data-carried]:is([data-drop-option], [data-editable-ground]) .line-ground-number { background: var(--mage-pick-paper); }
+/* “进 10”标记（预览、摆法弹窗）：和进 10 按钮同一个金色 */
+.mage-carry-mark {
+  display: inline-block; margin-inline-start: 4px; padding: 0 4px; border-radius: 3px; vertical-align: middle;
+  background: #f6d76b; color: #3a2c05; font: normal 700 .72em/1.5 var(--ui-font); white-space: nowrap;
+}
+/* 魔力运转的摆法弹窗：一格一种摆法，一行一个去处 */
+.mage-choices.mage-give .quiet strong { display: grid; justify-items: center; gap: 4px; font-size: 16px; font-weight: 400; }
+.mage-choices.mage-give .quiet strong > span { display: block; line-height: 1.35; }
+.mage-choices.mage-give .quiet strong b { font-size: 22px; }
+.mage-choices.mage-give .quiet small .mage-carry-mark { font-size: 13px; }
 /* v0.26：打出前的弹窗选择（得数怎么放、解锁哪个、能量转换） */
 .mage-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-block: 14px 4px; }
-.mage-choices .quiet, .mage-choice-row .quiet { display: grid; align-content: center; justify-items: center; gap: 5px; text-align: center; border-color: #5f8060; }
+.mage-choices .quiet, .mage-choice-row .quiet { display: grid; align-content: center; justify-items: center; gap: 5px; text-align: center; border-color: #9a7f60; }
 .mage-choices .quiet { min-height: 84px; padding: 12px 10px; font-size: 16px; }
 .mage-choices .quiet strong { display: inline-flex; align-items: center; gap: 5px; font-size: 18px; }
-.mage-choices .quiet b { font-size: 24px; color: #2f5a3a; }
+.mage-choices .quiet b { font-size: 24px; color: #5a3f2a; }
 .mage-choices .quiet small { font-size: 14px; line-height: 1.4; color: #684b3b; }
 .mage-choices .quiet small b { font-size: 15px; }
 .mage-choices .icon, .mage-choice-row .icon { width: 18px; height: 18px; }
@@ -94,7 +164,7 @@ button.mage-digit:hover:not(:disabled) { color: var(--line-edit-ink); background
 /* 符石整理按钮、事件里的“什么都不做” */
 #mage-tidy { padding: 3px 8px; font-size: 12px; white-space: nowrap; }
 #mage-tidy:disabled { opacity: .35; }
-/* 零能涌动在行动栏里独立显示，圈内只显示本回合待分的层数。 */
+/* 进 10 圆按钮（副本的美术）：圈里写这回合还能分几份 +10 */
 .mage-zero { display: grid; justify-items: center; align-content: start; gap: 5px; }
 .mage-zero-title { color: #654c3d; font-size: clamp(15px, 1.45vw, 19px); font-weight: 750; line-height: 1.15; white-space: nowrap; }
 .mage-zero-orb {
@@ -141,14 +211,14 @@ button.mage-digit:hover:not(:disabled) { color: var(--line-edit-ink); background
   font-size: clamp(15px, 1.2vw, 17px); line-height: 1.5; text-align: start; overflow-wrap: anywhere;
   color: #3e3028;
 }
-.mage-card .line-card-name sup { font-size: .6em; color: #2d6b46; }
+.mage-card .line-card-name sup { font-size: .6em; color: #b06a1e; }
 .mage-kw { color: #7a3d73; border-bottom: 1px dotted currentColor; cursor: help; }
 .mage-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
 .mage-badges span, .mage-chip {
   display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px; font-size: 11px; line-height: 1.5; white-space: nowrap;
   color: #4d4033; border: 1px solid #a68f74; border-radius: 4px 6px 4px 5px; background: #fbeed2;
 }
-.mage-badges span { color: #234f36; border-color: #5f8060; background: #d8e8c8; }
+.mage-badges span { color: var(--mage-note-ink); border-color: var(--mage-note-edge); background: var(--mage-note-paper); }
 .line-options .mage-card, .line-deck .mage-card { min-height: 0; max-width: 190px; padding-bottom: 12px; }
 .line-options .mage-card small, .line-deck .mage-card small { font-size: 12px; color: #6a4a2d; font-weight: 700; }
 
@@ -162,16 +232,17 @@ button.mage-digit:hover:not(:disabled) { color: var(--line-edit-ink); background
 .mage-intent[data-stunned] { color: #6c6a78; border-style: dashed; text-decoration: line-through; }
 .mage-traits { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; max-width: 100%; }
 .mage-chip[data-tone="bad"] { color: #7c3a30; border-color: #b98f73; }
-.mage-chip[data-tone="good"] { color: #2b5a41; border-color: #6c9072; background: #e3efd3; }
+.mage-chip[data-tone="good"] { color: var(--mage-good-ink); border-color: var(--mage-good-edge); background: var(--mage-good-paper); }
 .mage-chip { cursor: help; }
 .mage-foe { display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: default; }
-.mage-foe[data-pickable] { cursor: pointer; filter: drop-shadow(0 0 3px #764916); }
-.mage-foe[data-picked] { filter: drop-shadow(0 0 2px #225841) drop-shadow(0 0 5px #225841); }
+/* 要选一名敌人：能选的绿色光晕，选中的深绿 */
+.mage-foe[data-pickable] { cursor: pointer; filter: drop-shadow(0 0 2px var(--mage-pick-ink)) drop-shadow(0 0 4px var(--mage-pick-ink)); }
+.mage-foe[data-picked] { filter: drop-shadow(0 0 2px var(--mage-picked-ink)) drop-shadow(0 0 3px var(--mage-picked-ink)) drop-shadow(0 0 6px var(--mage-picked-ink)); }
 .mage-page .line-enemy-hp { display: inline-flex; align-items: center; gap: 2px; font-size: clamp(12px, 1.5vw, 15px); }
 /* 敌人的护盾：单独一个数字，排在生命前面 */
 .mage-guard {
   display: inline-flex; align-items: center; gap: 1px; margin-inline-end: 5px; padding: 0 4px; font-weight: 750;
-  color: #2b5a41; border: 1px solid #6c9072; border-radius: 4px 6px 4px 5px; background: #e3efd3;
+  color: var(--mage-shield-ink); border: 1px solid var(--mage-shield-edge); border-radius: 4px 6px 4px 5px; background: var(--mage-shield-paper);
 }
 .mage-guard .icon { width: 13px; height: 13px; }
 .mage-page .line-tile { font-family: var(--ui-font); }
@@ -181,8 +252,8 @@ button.mage-digit:hover:not(:disabled) { color: var(--line-edit-ink); background
   position: absolute; translate: -50% -50%; padding: 1px 6px; font: 700 22px/1.2 var(--ui-font); white-space: nowrap;
   color: #fff7df; background: #963d32; border-radius: 6px 9px 5px 8px; animation: mage-rise .95s ease-out forwards;
 }
-.mage-float[data-tone="block"] { background: #2f6a50; }
-.mage-float[data-tone="heal"] { background: #5a7a36; }
+.mage-float[data-tone="block"] { background: var(--mage-shield-deep); }
+.mage-float[data-tone="heal"] { background: #93681a; }
 .mage-float[data-tone="hurt"] { background: #7c2f4d; }
 @keyframes mage-rise { from { opacity: 0; transform: translateY(8px) scale(.8); } 18% { opacity: 1; transform: translateY(0) scale(1.08); } to { opacity: 0; transform: translateY(-38px) scale(1); } }
 
@@ -197,8 +268,9 @@ button.mage-digit:hover:not(:disabled) { color: var(--line-edit-ink); background
 .mage-page .line-hand .mage-card[data-picked] > .line-card-paper { animation: mage-paper-select .18s ease-out; }
 .mage-page .line-element:is([aria-pressed="true"], [data-order]) { animation: mage-digit-land .21s ease-out; }
 .mage-page :is(.line-element, .line-tile, .mage-digit, .mage-foe, .cast, .line-end):active:not(:disabled) { scale: .94; }
+/* 数字刚被换掉 / 被魔力运转写进去：跳一下、闪一圈暖金色（不用绿色，绿色只表示“能选”） */
 @keyframes mage-digit-land {
-  35% { scale: 1.13; filter: drop-shadow(0 0 3px #73906b); }
+  35% { scale: 1.13; filter: drop-shadow(0 0 3px #c9a24a); }
 }
 @keyframes mage-paper-select {
   from { translate: 0 4px; rotate: -1.3deg; }
@@ -216,9 +288,10 @@ button.mage-digit:hover:not(:disabled) { color: var(--line-edit-ink); background
 .mage-page button[data-ref][data-order] { position: relative; }
 .mage-page :is(.line-element, button[data-ref])[data-order]::after {
   content: attr(data-order); position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; display: grid; place-items: center;
-  font: 700 11px/1 sans-serif; color: #fff5cf; background: #764916; border-radius: 50%;
+  font: 700 11px/1 sans-serif; color: #fff5cf; background: var(--mage-picked-ink); border-radius: 50%;
 }
-.mage-page .line-element[data-order] { outline: 2px solid #764916; outline-offset: 2px; }
+/* 选中拿去算的符石：深绿实线框，角上写先后 */
+.mage-page .line-element[data-order] { outline: 3px solid var(--mage-picked-ink); outline-offset: 2px; }
 .mage-capacity {
   margin-inline-start: -7px; color: #645247; padding: 3px 7px; border: 1px solid #a99478;
   border-radius: 6px 5px 7px 4px; background: #f9edcf; font: 700 15px/1 var(--ui-font); white-space: nowrap;
@@ -235,7 +308,7 @@ button.mage-digit:hover:not(:disabled) { color: var(--line-edit-ink); background
   display: flex; align-items: center; gap: 8px; padding: 4px 11px 5px; color: #365a7b;
   background: #e8e6d0; border: 1px solid #8194a0; border-radius: 7px 5px 8px 5px; white-space: nowrap;
 }
-.mage-resource[data-tone="number"] { color: #345b49; background: #e7e9cf; border-color: #82937a; }
+.mage-resource[data-tone="number"] { color: var(--mage-slate-ink); background: #e6e6e0; border-color: var(--mage-slate-line); }
 .mage-resource[data-empty] strong { color: #93492d; }
 .mage-resource span { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; }
 .mage-resource .icon { width: 14px; height: 14px; }
@@ -246,7 +319,7 @@ button.mage-digit:hover:not(:disabled) { color: var(--line-edit-ink); background
 .mage-page .line-pile small { font-size: 11px; color: #6d5a4a; white-space: nowrap; }
 .mage-page .line-turn-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
 .mage-page .line-turn-actions > :is(.cast, .line-end) { min-height: clamp(50px, 4.8vw, 70px); padding: 8px 6px; font-size: clamp(16px, 1.55vw, 23px); }
-.mage-page .line-turn-actions > .cast:not(:disabled) { background-color: #315f4d; color: #fff0ca; }
+.mage-page .line-turn-actions > .cast:not(:disabled) { background-color: #7a4434; color: #fff0ca; }
 .mage-page .line-hand .line-art-button { cursor: grab; touch-action: none; }
 .mage-page .line-hand .line-card-name { cursor: grab; user-select: none; }
 .mage-card-fly {
@@ -258,8 +331,9 @@ button.mage-digit:hover:not(:disabled) { color: var(--line-edit-ink); background
 .mage-card-fly[data-face-down] { background: repeating-linear-gradient(42deg, #5d7091 0 6px, #536583 6px 9px); color: #fff0c8; border-color: #3f5068; font-size: 23px; }
 .mage-card-fly[data-card-type] { background: var(--paper-fill); color: var(--paper-ink); border-color: var(--paper-edge); }
 .mage-card-fly[data-drag-card] { rotate: -7deg; translate: -50% -65%; }
-.mage-page .line-field[data-card-drop] { box-shadow: inset 0 0 0 3px #48725a; }
-.mage-page .mage-foe[data-card-target] { filter: drop-shadow(0 0 5px #477455); }
+/* 拖着牌：战场能放 = 可选绿，瞄准的敌人 = 已选深绿 */
+.mage-page .line-field[data-card-drop] { box-shadow: inset 0 0 0 3px var(--mage-pick-ink); }
+.mage-page .mage-foe[data-card-target] { filter: drop-shadow(0 0 5px var(--mage-picked-ink)); }
 .mage-page .line-hint { font-size: 16px; max-width: min(900px, calc(100% - 24px)); }
 .mage-page .vital .mage-digit { min-height: 1.2em; }
 
@@ -300,9 +374,9 @@ button.mage-digit:hover:not(:disabled) { color: var(--line-edit-ink); background
 .mage-rotate-card button { margin-block-start: 16px; margin-inline: auto; min-height: 45px; }
 .mage-rotate-icon {
   display: inline-block; width: 54px; height: 32px; margin-block-end: 12px; position: relative;
-  border: 2px solid #6b7759; border-radius: 5px 7px 5px 6px; rotate: -8deg;
+  border: 2px solid #7a6248; border-radius: 5px 7px 5px 6px; rotate: -8deg;
 }
-.mage-rotate-icon::after { content: ""; position: absolute; inset: 7px 6px; border-inline-end: 2px solid #6b7759; }
+.mage-rotate-icon::after { content: ""; position: absolute; inset: 7px 6px; border-inline-end: 2px solid #7a6248; }
 
 @media (orientation: landscape) and (max-height: 540px) {
   .mage-page {
@@ -384,7 +458,7 @@ button.mage-digit:hover:not(:disabled) { color: var(--line-edit-ink); background
 .mage-self-hp small { font-size: .68em; opacity: .8; }
 .mage-incoming { font-size: 13px; cursor: help; }
 .mage-incoming[data-tone="bad"] { color: #fff7df; background: #963d32; border-color: #7a2f27; }
-.mage-incoming[data-tone="safe"] { color: #fff7df; background: #2f6a50; border-color: #24543f; }
+.mage-incoming[data-tone="safe"] { color: #fff7df; background: var(--mage-shield-deep); border-color: #2d4b6b; }
 .mage-intent { cursor: help; }
 
 /* 敌人下回合的走向：从脚下指到目的地的虚线箭头 */
@@ -425,7 +499,7 @@ button.mage-digit:hover:not(:disabled) { color: var(--line-edit-ink); background
 .mage-route-note { display: block; }
 .mage-lean {
   display: inline-block; margin: 0 auto 3px; padding: 1px 8px; cursor: help; white-space: nowrap;
-  color: #234f36; border: 1px solid #5f8060; border-radius: 4px 6px 4px 5px; background: #d8e8c8; font-size: 12px;
+  color: var(--mage-note-ink); border: 1px solid var(--mage-note-edge); border-radius: 4px 6px 4px 5px; background: var(--mage-note-paper); font-size: 12px;
 }
 .mage-card small:has(.mage-lean) { display: grid; justify-items: center; gap: 2px; }
 
@@ -474,7 +548,7 @@ button.mage-digit:hover:not(:disabled) { color: var(--line-edit-ink); background
 .mage-relic[data-tier="boss"] { color: #9a3b2e; box-shadow: 0 0 0 2px rgba(154, 59, 46, .18); }
 .mage-relic[data-tier="uncommon"] { color: #2f5f8a; }
 .mage-relic[data-tier="rare"] { color: #a0741a; box-shadow: 0 0 0 2px rgba(160, 116, 26, .2); }
-.mage-relic[data-tier="start"] { color: #3f6a5a; }
+.mage-relic[data-tier="start"] { color: #5b6170; }
 .mage-relic[data-used] { opacity: .38; text-decoration: line-through; }
 .mage-relic canvas { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .line-options .mage-relic { inline-size: 40px; block-size: 40px; font-size: 21px; margin-block-end: 6px; }
@@ -493,3 +567,15 @@ button.mage-digit:hover:not(:disabled) { color: var(--line-edit-ink); background
 /* many relics: let the status row wrap instead of running off the edge */
 .mage-page .line-header .status { flex-wrap: wrap; row-gap: 4px; min-inline-size: 0; }
 .mage-relics { min-inline-size: 0; row-gap: 3px; }
+
+/* 符石编辑弹窗（v0.37 合成 / 删除 / 打磨）：选中的符石和选项 = 已选（深绿实线），没选的照旧是“可选”的虚线 */
+.mage-page dialog button.line-element[aria-pressed="true"] { outline: 3px solid var(--mage-picked-ink); outline-offset: 2px; }
+.mage-page dialog .mage-choices .quiet[aria-pressed="true"] { outline: 3px solid var(--mage-picked-ink); outline-offset: 2px; background: var(--mage-picked-paper); }
+.mage-stone-compare .line-element-tray { justify-content: center; flex-wrap: wrap; }
+.mage-polish-steps { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); }
+.mage-polish-steps .quiet { min-height: 60px; }
+
+/* 地图上还没有小插画的站（圣所、"战斗"站）：先放大图标 */
+.mage-stop-glyph { display: grid; place-items: center; min-height: clamp(64px, 9vw, 88px); color: var(--stop-color); }
+.mage-stop-glyph .icon { width: clamp(40px, 5vw, 54px); height: clamp(40px, 5vw, 54px); }
+.mage-stop[data-kind="shrine"] { --stop-wash: #8f9fc433; }

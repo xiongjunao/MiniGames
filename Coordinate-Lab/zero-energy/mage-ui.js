@@ -8,17 +8,26 @@ const mageIcon = name => '<canvas class="icon" data-icon="' + name + '" aria-hid
 // ops：魔力运转拿来算的数 / 魔力灌注对调的数，按点的先后（[{ tok: id } | { ref }]）；give：得数选哪种摆法（null = 引擎的默认）；lock：解除束缚选的数
 const mageBlankSel = () => ({ card: null, tok: [], ops: [], foe: null, pick: null, tiles: [], num: null, token: null, tile: null, ref: null, give: null, stat: null, conv: null, pile: null, lock: null });
 const mageKeywords = {
-  新数: "这张牌在手里时，这回合只要它被改过（任意一位数字换成了别的值，不管用什么办法），就触发。同一张牌每回合触发一次，触发后牌的边框会亮起来。",
+  新数: "这张牌在手里时，数字被改过（不管怎么改）就触发。每张牌每回合一次。",
   两位数: "两位数的符石占 2 格符石栏。它只能换进手牌上的数字（占两位，那个数多出一位，一个数最多三位），或者被“用掉符石”的牌整个用掉；不能再参加魔力运转，也换不到敌人身上。",
-  零能爆发: "法术造出新的 0 符石，或让可编辑数字的个位新出现 0 时，可以触发。锁着的数、直接用符石替换、复制已有的 0 都不算。每次爆发积攒 1 层零能，每层可通过零能涌动分出 +10。",
-  解锁: "让一个固化位（实线）变成游离位（虚线），可以拿符石去换。先解锁个位；个位已经是游离的，或者再解锁一次，就轮到更高的一位。铭刻位解不开。",
+  零能爆发: "能编辑的数字（符石、虚线）个位新变成 0：原来不是 0、现在是 0；新造出的 0 符石也算。0 写回 0、替换都不算。每个数字每回合一次。每次积攒 1 层零能（10 点），用零能涌动分给手牌，只管本回合。",
+  零能涌动: "点“零能涌动”圆按钮，把本回合还没分的零能按层分出去：每层 +10，随机落到手牌上能换的伤害和护盾数字上，只管本回合。不花东西，一回合可以按很多次；下回合可以重新分配本场累计的全部层数。",
+  零能值: "本场累计的零能，每层算 10 点（3 层 = 30）。已经分出去的也算。",
+  解锁: "把实线数位变成虚线，能拿符石换。从个位开始，再解锁一次轮到更高一位。铭刻位解不开。",
   消耗: "打出后本场战斗移除。",
   固有: "战斗开始时一定在手里。",
   保留: "回合结束时不会被弃掉。",
-  放回原位: "魔力运转可以拿符石算，也可以拿任意能编辑的（虚线）数字算。得数放回参加运算的位置：能编辑的数字每个拿一位（两个都是数字、得数只有一位时补一个 0），多出来的变成符石；拿去算的符石用掉了。谁放哪，打出时你来选。"
+  放回原位: "拿符石或能编辑的数字来算。得数回到参加运算的位置：数字各拿一位（不够补 0），多出的变成符石；用来算的符石用掉。打出时选摆法。例：4 ＋ 6 → 1、0，7 × 8 → 5、6，激化 7 → 4、9。",
+  // v0.36 卡牌文字精简新增：牌面只写词，说明放这里
+  替换: "拿符石换掉一个数字，或对调两个数字。不算零能爆发。",
+  能编辑: "虚线数字：游离位，或已解锁的位。能拿符石换、拿去运转。",
+  铭刻: "没有框的数位：永远改不了，解锁也解不开。",
+  本场: "到这场战斗结束为止。",
+  已爆发: "本回合触发过零能爆发时，后面的效果生效。",
+  落点: "地面数字等于落点的格子；落点每一位各算一个。"
 };
 const mageStatNames ={ hp: "生命", gold: "金币", max: "生命上限" };
-const mageBurnText = "燃烧：回合开始时受到这么多伤害（无视护盾），然后减半。";
+const mageBurnText = "燃烧：回合开始时失去这么多生命（护盾挡不住），然后减半。";
 let mageGame;
 let mageSel = mageBlankSel();
 let mageNotice = "";
@@ -28,6 +37,7 @@ let mageSuppressClick = false;
 let mageCodexUp = false;
 let mageNum2 = new Set();
 let mageAnimating = false;
+// 音效开关和画面切换时的提示音（美术更新，从副本合并）
 let mageSoundStatus;
 const mageSpeaker = [[3,9],[7,9],[12,5],[12,19],[7,15],[3,15],[3,9]];
 sketchIcons.audio = [mageSpeaker, [[15,9],[17,12],[15,15]], [[17,5],[20,8],[21,12],[20,16],[17,19]]];
@@ -62,13 +72,19 @@ function mageSave() {
 }
 
 // ── 数字 ──
+// v0.36 颜色约定：绿色 = 现在能点 / 能选的目标（data-drop-option、data-pick-option，选中后深绿）；
+// 红色 = 这回合已经进过 10 的数位（data-carried，下回合恢复）；改过的数字不变色（data-changed 只留作标记，不上色）
+function mageCarried(ref) {
+  const run = mageGame;
+  return Boolean(ref) && run.status === "battle" && Boolean(run.turn?.carriedKeys?.length) && run.carriedAt(ref);
+}
 function mageNumHtml(num, opts = {}) {
   const digits = num.d.map((digit, index) => {
     const ink = opts.ink ? opts.ink(index) : num.k[index];
     const changed = opts.base && (opts.base.d.length !== num.d.length || opts.base.d[index] !== digit);
-    const attrs = 'data-ink="' + ink + '"' + (changed ? " data-changed" : "");
-    // 手里有还没用过的钥匙符石时，手牌和敌人意图上的固化位也能点
     const ref = opts.refAt ? opts.refAt(index) : null;
+    const attrs = 'data-ink="' + ink + '"' + (changed ? " data-changed" : "") + (mageCarried(ref) ? " data-carried" : "");
+    // 手里有还没用过的钥匙符石时，手牌和敌人意图上的固化位也能点
     if (ref && (ink === "f" || (ink === "s" && mageKeyLive && /^[ca]:/.test(ref)))) {
       return '<button type="button" class="mage-digit" data-action="digit" data-ref="' + ref + '" data-value="' + digit + '" ' + attrs + ">" + digit + "</button>";
     }
@@ -120,11 +136,20 @@ function mageCardFace(card, mode = "show", extra = "", note = "", versus = null)
     .replace(/\[(\d)\]/g, '<span class="mage-digit" data-ink="f">$1</span>')
     .replace(/\*([^*]+)\*/g, (_, word) => '<b class="mage-kw" title="' + (mageKeywords[word] ?? "") + '">' + word + "</b>")
     // 进 10 加成单独写在数字后面（+20），和能换的基础数字分开
-    .replace(/\{(\w+)\}/g, (_, field) => number(field) + (live && full.boost?.[field] ? '<b class="mage-boost" title="零能涌动加成，只管这一回合">+' + full.boost[field] + "</b>" : ""))
+    .replace(/\{(\w+)\}/g, (_, field) => number(field) + (live && full.boost?.[field] ? '<b class="mage-boost" title="零能加成，只管这一回合">+' + full.boost[field] + "</b>" : ""))
     .replace(/\u0001/g, '<mark class="mage-diff">').replace(/\u0002/g, "</mark>");
-  const art = mageCardArtHtml(full.key, def);
+  // v0.37 新牌：def.art 写的是另一张牌的键时，借那张牌的插图（美术脚本没动）；写自己的键或旧的场景名照旧
+  const artKey = def.art && def.art !== full.key && mageCards[def.art] ? def.art : null;
+  const art = artKey ? mageCardArtHtml(artKey, mageCards[artKey]) : mageCardArtHtml(full.key, def);
   const badges = [];
   if (live) {
+    // v0.37 新攻击牌：现在的状态写在牌上
+    if (full.fed) badges.push("被替换 " + full.fed + " 次：多打 " + full.fed + " 次");
+    if (full.key === "glypharrow") badges.push("上个运转得数 " + (run.turn.glyphValue ?? 0));
+    if (def.type === "attack" && run.turn.boomer?.length && run.discard.some(item => run.turn.boomer.includes(item.id))) badges.push("打出后回旋飞刃回手");
+    // 魔力共鸣加的数只管本回合（card.reso，回合结束减回去）
+    const reso = Object.values(full.reso ?? {}).filter(Boolean);
+    if (reso.length) badges.push("共鸣 +" + Math.max(...reso) + "（本回合）");
     if (full.mult > 1) badges.push("次数 ×" + full.mult);
     if (full.twice) badges.push("结算 " + (1 + full.twice) + " 次");
     if (full.all) badges.push("改为全体");
@@ -139,12 +164,12 @@ function mageCardFace(card, mode = "show", extra = "", note = "", versus = null)
     if (full.cut) badges.push("费用 −" + full.cut);
     if (def.type === "attack" && run.turn.doubleNext) badges.push("这张结算两次");
     // v0.33：看“这回合进过 10 没有”的牌、整十律攒着的翻倍、聚焦选中的牌、只管这一回合的改数，都写在牌上
-    if (["surgehit", "loopward", "eureka"].includes(full.key)) badges.push(run.turn.zeros ? "零能爆发：生效" : "本回合未爆发");
-    if (full.key === "analyze") badges.push(run.turn.zeros ? "零能爆发：解锁两位" : "本回合未爆发");
+    if (["surgehit", "loopward", "eureka"].includes(full.key)) badges.push(run.turn.zeros ? "已爆发：生效" : "本回合未爆发");
+    if (full.key === "analyze") badges.push(run.turn.zeros ? "已爆发：解锁两位" : "本回合未爆发");
     if (def.type === "attack" && run.tenReady) badges.push("整十律：伤害 ×2");
     if (run.turn.aim?.id === full.id) badges.push("聚焦：加成" + (run.turn.aim.all ? "全部" : "一半") + "给它");
     if (full.temp) badges.push("改的数只管这回合");
-    if (full.key === "reckon" || full.key === "bastion") badges.push("累计零能 " + (run.carry ?? 0) + (full.key === "bastion" ? " → 护盾 " + Math.floor((run.carry ?? 0) / 2) : ""));
+    if (full.key === "reckon" || full.key === "bastion") badges.push("累计零能值 " + (run.carry ?? 0) + (full.key === "bastion" ? " → 护盾 " + Math.floor((run.carry ?? 0) / 2) : ""));
     if (full.key === "manaburn") badges.push("现在打 " + run.mana + " 次");
     if (full.boost) badges.push("零能加成：" + Object.entries(full.boost).map(([field, value]) => mageFields[field] + " +" + value).join("，"));
     if (run.turn.rebound && (def.type === "attack" || def.type === "skill") && full.key !== "overture" && !def.exhaust) badges.push("序章：打出后回手");
@@ -256,7 +281,7 @@ function mageFoeHtml(foe, change, picking) {
   else if (act.grow) { intent = "强化 +" + mageNumHtml(foe.num, numOpts); tip = "这回合不攻击，攻击永久增加这个数"; }
   else if (act.curse) {
     intent = "下咒 " + mageNumHtml(foe.num, numOpts) + " 张";
-    tip = "这回合不攻击，把这么多张“" + mageCards[act.card].name + "”洗进你的抽牌堆（" + mageCards[act.card].text.replace(/\{curse\}/g, (mageCards[act.card].n?.curse ?? "").replace(/[\[\]]/g, "")).replace(/<(\w+)>/g, (_, name) => mageCards[act.card].p[name]) +
+    tip = "这回合不攻击，把这么多张“" + mageCards[act.card].name + "”洗进你的抽牌堆（" + mageCards[act.card].text.replace(/\{curse\}/g, (mageCards[act.card].n?.curse ?? "").replace(/[\[\]]/g, "")).replace(/<(\w+)>/g, (_, name) => mageCards[act.card].p[name]).replace(/\*/g, "") +
       "）。只在这场战斗里有效。" + mageTraitText.hex;
   }
   else if (act.rob) {
@@ -301,7 +326,7 @@ function mageFoeHtml(foe, change, picking) {
   return '<span class="line-enemy-name">' + foe.name + '</span><span class="mage-plate">' +
     '<span class="mage-intent" title="' + tip + (stunned ? "（失衡：生命个位不大于 " + foe.tr.tilt + "，它这回合不行动）" : "") + '"' + (stunned ? " data-stunned" : "") + (far ? " data-far" : "") + ">" + intent + "</span>" +
     '<span class="line-enemy-hp">' + (foe.block ? '<span class="mage-guard" title="护盾：先扣护盾再扣生命，它下次行动时清空。">' + mageIcon("block") + foe.block + "</span>" : "") + mageIcon("heart") + hp +
-    (change ? '<span class="line-hp-change"> → ' + change.after + "</span>" : "") + "</span></span>" +
+    (change ? '<span class="line-hp-change"> → ' + change.after + "</span>" + (change.carry ? '<small class="mage-carry-mark">零能爆发</small>' : "") : "") + "</span></span>" +
     '<span class="mage-traits">' + chips.join("") + "</span>" +
     mageButton('<canvas class="line-portrait" width="200" height="156" data-foe-art="' + foe.skin + '" data-foe-name="' + foe.name + '" aria-hidden="true"></canvas>', "foe",
       'data-id="' + foe.id + '" aria-label="' + foe.name + '"' + (picking ? " data-pickable" : "") + (mageSel.foe === foe.id && picking ? " data-picked" : ""), "mage-foe");
@@ -319,41 +344,103 @@ function mageNeedState() {
   const refs = opsWant ? new Set(run.aimRefs(card)) : null;
   mageSel.ops = opsWant ? mageSel.ops.filter(item => item.tok != null ? !dig && run.tokens.some(token => token.id === item.tok && token.v <= 9) : refs.has(item.ref)).slice(-opsWant) : [];
   mageSel.ref = null;
-  if (!opsWant) mageSel.give = null;
+  // give 也是“摆法弹窗已经确认过”的记号：汇聚没有要选的数，但打出时也要弹窗确认（v0.36），所以魔力运转不清它
+  if (!opsWant && mageDef(card).type !== "glyph") mageSel.give = null;
   if (!need.includes("lock") || !run.lockList(card).includes(mageSel.lock)) mageSel.lock = null;
   const want = { tok: opsWant ? 0 : need.filter(kind => kind === "tok").length, ops: opsWant, dig, foe: need.includes("foe"), card: need.includes("card") || need.includes("atk"),
     atk: need.includes("atk"), tile: need.includes("tile"), num2: need.includes("num2"), stat: need.includes("stat"), conv: need.includes("conv"), pile: need.includes("pile"), lock: need.includes("lock") };
   // 选中的那张手牌要是这张牌能选的（进位术、十全术式、聚焦各有要求）；从牌堆里选的那张要还在那堆里
   if (want.card && !want.atk && mageSel.pick != null && !run.cardFits(card, run.hand.find(item => item.id === mageSel.pick))) mageSel.pick = null;
+  if (want.atk && mageSel.pick != null && !run.atkFits(card, run.hand.find(item => item.id === mageSel.pick))) mageSel.pick = null;
   if (!want.pile || !run.pileList(card).some(item => item.id === mageSel.pile)) mageSel.pile = null;
   // 现实修正、能量转换、运算结果怎么放：都在点“打出”之后弹窗里选（见 mageAskCast）
-  mageSel.tok = mageSel.tok.filter(id => run.tokens.some(token => token.id === id)).slice(0, want.tok);
+  // 星陨连矢（v0.37）只收两位数的符石
+  const big = mageBigOnly.has(card.key);
+  mageSel.tok = mageSel.tok.filter(id => run.tokens.some(token => token.id === id && (!big || token.v > 9))).slice(0, want.tok);
   if (!run.foe(mageSel.foe)) mageSel.foe = null;
   if (want.foe && mageSel.foe == null && run.alive().length === 1) mageSel.foe = run.alive()[0].id;
   if (!run.hand.some(item => item.id === mageSel.pick)) mageSel.pick = null;
   const missing = [];
   if (mageSel.ops.length < want.ops) missing.push(dig ? "两个虚线数字（已选 " + mageSel.ops.length + "）"
     : want.ops === 1 ? "一个数：符石或任意一个虚线数字" : want.ops + " 个数：符石或任意虚线数字，按先后算（已选 " + mageSel.ops.length + "）");
-  if (mageSel.tok.length < want.tok) missing.push(want.tok + " 个符石（已选 " + mageSel.tok.length + "）");
+  if (mageSel.tok.length < want.tok) missing.push(want.tok + " 个" + (big ? "两位数的" : "") + "符石（已选 " + mageSel.tok.length + "）");
   if (want.foe && mageSel.foe == null) missing.push("一名敌人");
-  if (want.card && mageSel.pick == null) missing.push(want.atk ? "一张手里的攻击牌" : "另一张手牌");
+  // 柴薪（p.atkOpt）：手里没有能对调的攻击牌时不用选
+  const atkNone = want.atk && mageDef(card).p.atkOpt && !run.hand.some(other => run.atkFits(card, other));
+  if (want.card && mageSel.pick == null && !atkNone) missing.push(want.atk ? "一张手里的攻击牌" : "另一张手牌");
   if (want.tile && mageSel.tiles.length < 2) missing.push("两个地面数字（已选 " + mageSel.tiles.length + "）");
   if (want.num2 && !mageSel.num) missing.push("一个两位都是游离的数");
   if (want.lock && mageSel.lock == null && !run.lockList(card).length) missing.push("一个还有锁着的位的数");
   return { card, want, missing, sel: { tok: mageSel.tok, ops: want.ops ? mageSel.ops : undefined, foe: mageSel.foe, card: mageSel.pick, tiles: mageSel.tiles, num: mageSel.num, give: mageSel.give, stat: mageSel.stat, conv: mageSel.conv, pile: mageSel.pile, lock: mageSel.lock } };
 }
 
-// 魔力运转选好的数 → 引擎算出的所有摆法（glyphOptions），选得不对返回 null
+// 魔力运转选好的数 → 引擎算出的所有摆法（glyphOptions），选得不对返回 null。返回 { ops, plan, head }，head 是算式（“4 ＋ 6 ＝ 10”）。
+// v0.36：汇聚（得数只变成符石）和只吃符石的运转也走这里——打出时一律弹窗确认得数去哪（见 mageAskCast）
 function mageGlyphPlan(state) {
-  if (!state.want.ops || state.want.dig || state.missing.length) return null;
-  const ops = mageGame.opsOf(state.card, state.sel);
-  return ops ? { ops, plan: mageGame.glyphOptions(mageDef(state.card), ops) } : null;
+  const run = mageGame, def = mageDef(state.card), op = def.p.op;
+  if (def.type !== "glyph" || state.want.dig || state.missing.length) return null;
+  let ops, plan;
+  if (op === "sum") {
+    // 汇聚：所有一位数的符石加成一个。新符石个位是 0 就进 10（v0.37：加成 0 也算），和引擎 glyph() 的判法一样
+    ops = run.tokens.filter(token => token.v <= 9).map(token => ({ token, v: token.v }));
+    const result = ops.reduce((sum, item) => sum + item.v, 0), toks = result % 10 === 0 && run.zeroLive() ? [0] : [];
+    const option = { set: [], extra: [result], zero: { refs: [], toks, n: toks.length }, zeros: toks.length };
+    plan = { result, carry: option.zeros, why: null, list: [option], pick: 0 };
+  } else {
+    ops = state.want.ops ? run.opsOf(state.card, state.sel)
+      : state.sel.tok.map(id => run.tokens.find(token => token.id === id)).filter(token => token && token.v <= 9).map(token => ({ token, v: token.v }));
+    plan = ops?.length ? run.glyphOptions(def, ops) : null;
+  }
+  if (!plan) return null;
+  const v = ops.map(item => item.v);
+  const head = op === "sum" ? v.join(" ＋ ") + " ＝ " + plan.result : op === "eq" ? "复制 " + v[0] : op === "zero" ? v[0] + " → 0"
+    : op === "comp" ? "10 － " + v[0] + " ＝ " + plan.result : op === "sq" ? v[0] + " 的平方 ＝ " + plan.result
+    : op === "div" ? v[0] + " ÷ " + v[1] : (op === "sub" ? Math.max(...v) + " － " + Math.min(...v) : v.join(op === "add" ? " ＋ " : " × ")) + " ＝ " + plan.result;
+  const why = plan.why ? "（" + { sticky: "粘性", carry: "进位法则", forge: "矮人熔炉" }[plan.why] + "：合成一个数）" : "";
+  return { ops, plan, head: head + why };
 }
-// 一种摆法写成一句话：“敌人意图 7 → 5，得到符石 1”
+// 一种摆法里每个得数去哪，一行一个：“魔法飞弹的伤害 12 → 10”“新符石 1、0”。同一个数上改了几位合成一行（写整个数）。
+// marks：会进 10 的那个数 / 新符石后面标“进 10”（弹窗用；提示栏只写总数）
+function mageOptionLines(option, marks = true) {
+  const run = mageGame, groups = new Map(), zeroKeys = option.zero?.refs ?? [], zeroToks = option.zero?.toks ?? [];
+  const mark = marks ? '<i class="mage-carry-mark">零能爆发</i>' : "";
+  for (const entry of option.set) {
+    // 按“哪个数”分组，分组的写法和引擎 zeroInfo 的 key 一样：c:牌:字段 / a:敌人 / h:敌人 / p:属性 / 其余就是记号本身
+    const parts = String(entry.ref).split(":");
+    const key = parts[0] === "c" ? parts.slice(0, 3).join(":") : ["a", "h", "p"].includes(parts[0]) ? parts.slice(0, 2).join(":") : String(entry.ref);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(entry);
+  }
+  const lines = [];
+  for (const [key, entries] of groups) {
+    const spot = run.spot(entries[0].ref);
+    if (!spot) continue;
+    const kind = key[0], before = spot.whole();
+    let after;
+    if (kind === "c" || kind === "a") {
+      // 手牌数字、敌人意图：按位改（先改不加长的，再把升级倍增整个放进去的那一位插进去，和引擎一样）
+      const num = kind === "c" ? spot.card.n[key.split(":")[2]] : spot.foe.num, at = ref => Number(String(ref).split(":")[kind === "c" ? 3 : 2]);
+      const d = [...num.d];
+      for (const entry of entries.filter(item => !item.wide)) d[at(entry.ref)] = entry.v;
+      for (const entry of entries.filter(item => item.wide)) d.splice(at(entry.ref), 1, ...String(entry.v).split("").map(Number));
+      after = Number(d.join(""));
+    } else if (kind === "t" || kind === "g") after = entries[entries.length - 1].v;
+    else {
+      // 生命（从个位数起第几位）、自己的属性、法力 / 奥能、遗物（个位）
+      after = before;
+      for (const entry of entries) {
+        const unit = 10 ** (kind === "h" || kind === "p" ? Number(String(entry.ref).split(":")[2] ?? 0) : 0);
+        after += (entry.v - Math.floor(after / unit) % 10) * unit;
+      }
+    }
+    lines.push(spot.name + " " + before + " → <b>" + after + "</b>" + (zeroKeys.includes(key) ? mark : ""));
+  }
+  if (option.extra.length) lines.push("新符石 " + option.extra.map((value, index) => "<b>" + value + "</b>" + (value > 9 ? "（占 2 格）" : "") + (zeroToks.includes(index) ? mark : "")).join("、"));
+  return lines;
+}
+// 一种摆法写成一句话（提示栏用，纯文字）
 function mageOptionText(option) {
-  const parts = option.set.map(entry => { const spot = mageGame.spot(entry.ref); return (spot?.name ?? "?") + " " + (spot?.value ?? "?") + " → <b>" + entry.v + "</b>"; });
-  if (option.extra.length) parts.push("得到符石 <b>" + option.extra.join("、") + "</b>");
-  return parts.join("，") || "没有变化";
+  return mageOptionLines(option, false).join("，").replace(/<\/?b>/g, "") || "没有变化";
 }
 
 // 熔铸 / 符文拼接：会合成哪个数
@@ -368,50 +455,21 @@ function mageMeldHint(card, state) {
     (mageGame.load() - freed + (value > 9 ? 2 : 1) > mageTokenCap ? "符石栏放不下，它会溢出！" : "");
 }
 
-// 新凑出一个个位 0 就是进 10（正好 10 同时算凑十）。fresh：操作数里没有 0——拿已有的 0 去算不算
-function mageZeroTag(result, fresh = true) { return result % 10 === 0 && fresh ? "（零能爆发）" : ""; }
+// 会进几次 10：0 次不写
+function mageCarryTag(count) { return count ? "零能爆发" + (count > 1 ? " ×" + count : "") : ""; }
 
-function mageGlyphHint(card, state) {
-  const def = mageDef(card);
-  if (state.want.ops) {
-    const made = mageGlyphPlan(state);
-    if (!made?.plan) return "这几个数算不了，或者得数放不回去（比如会把你的生命变成 0），换一个。";
-    const { ops, plan } = made;
-    const v = ops.map(item => item.v), op = def.p.op;
-    const head = op === "eq" ? "复制 " + v[0] : op === "comp" ? "10 － " + v[0] + " ＝ " + plan.result : op === "sq" ? v[0] + " 的平方 ＝ " + plan.result
-      : op === "div" ? v[0] + " ÷ " + v[1] : (op === "sub" ? Math.max(...v) + " － " + Math.min(...v) : v.join(op === "add" ? " ＋ " : " × ")) + " ＝ " + plan.result;
-    const why = plan.why ? "（" + { sticky: "粘性", carry: "进位法则", forge: "矮人熔炉" }[plan.why] + "：合成一个数）" : "";
-    return head + why + " → " + mageOptionText(plan.list[plan.pick]).replace(/<\/?b>/g, "") + (plan.carry ? "（零能爆发）" : "") +
-      (plan.list.length > 1 ? "。打出时可以换一种摆法（共 " + plan.list.length + " 种）。" : "。");
+// 提示栏：算式 → 默认摆法（进 10 ×n）。carries：预览算出的这一下一共进几次 10（连同顺带引发的），没有就用默认摆法自己的次数
+function mageGlyphHint(card, state, carries = null) {
+  const made = mageGlyphPlan(state);
+  if (!made) {
+    if (state.sel.tok.some(id => mageGame.tokens.find(token => token.id === id)?.v > 9)) return "两位数的符石不能再拿去算，只能换进手牌上的数字。";
+    const ops = state.want.ops ? mageGame.opsOf(card, state.sel) : null;
+    if (mageDef(card).p.op === "div" && ops?.[1]?.v === 0) return "不能分成 0 份。";
+    return "这几个数算不了，或者得数放不回去（比如会把你的生命变成 0），换一个。";
   }
-  if (state.sel.tok.some(id => mageGame.tokens.find(token => token.id === id)?.v > 9)) return "两位数的符石不能再拿去算，只能换进手牌上的数字。";
-  const values = state.sel.tok.map(id => mageGame.tokens.find(token => token.id === id).v);
-  const [x, y] = values;
-  const op = def.p.op;
-  if (op === "sum") {
-    const used = mageGame.tokens.filter(token => token.v <= 9), total = used.reduce((sum, token) => sum + token.v, 0);
-    return used.map(token => token.v).join(" ＋ ") + " ＝ " + total + " → 得到符石 " + total + (total > 9 ? "（占 2 格）" : "") + mageZeroTag(total, total > 0) + "。";
-  }
-  if (op === "comp") return x === 0 ? "10 － 0 ＝ 10 → 得到 1、0。" : "10 － " + x + " → 得到符石 " + (10 - x) + "。";
-  if (op === "zero") return "符石 " + x + " → 0" + (x ? "（零能爆发）" : "") + "。";
-  if (op === "sq") {
-    const token = mageGame.tokens.find(item => item.id === state.sel.tok[0]);
-    const why = mageGame.glyphWhole(op, [{ token, v: token.v }]);
-    const big = x * x;
-    return x + " 的平方 ＝ " + big + " → 得到 " + (why ? [big] : [Math.floor(big / 10), big % 10]).join("、") +
-      (why ? "（" + { carry: "进位法则", forge: "矮人熔炉" }[why] + "：不拆开）" : "") + "。";
-  }
-  if (def.p.op === "eq") return "再得到一个 " + x + "。";
-  if (def.p.op === "div") {
-    if (!y) return "不能分成 0 份。";
-    const outs = [];
-    for (let i = 0; i < y; i += 1) outs.push(Math.floor(x / y) + (i < x % y ? 1 : 0));
-    return x + " ÷ " + y + " → " + (outs.filter(Boolean).join("、") || "什么都不剩") + "。";
-  }
-  const result = def.p.op === "add" ? x + y : def.p.op === "sub" ? Math.abs(x - y) : x * y;
-  const outs = String(result).split("");
-  return (def.p.op === "sub" ? Math.max(x, y) + " － " + Math.min(x, y) : x + (def.p.op === "add" ? " ＋ " : " × ") + y) + " ＝ " + result +
-    " → " + (outs.length ? "得到 " + outs.join("、") : "什么都不剩") + mageZeroTag(result, x !== 0 && y !== 0) + "。";
+  const { plan, head } = made, count = carries ?? plan.carry;
+  return head + " → " + mageOptionText(plan.list[plan.pick]) + (count ? "（" + mageCarryTag(count) + "）" : "") +
+    (plan.list.length > 1 ? "。打出时选摆法（共 " + plan.list.length + " 种）。" : "。");
 }
 
 // ── 战斗画面 ──
@@ -426,7 +484,8 @@ function mageRenderFight() {
   const blind = Boolean(state && mageDef(state.card).blind);
   const preview = ready && !blind ? run.preview(state.card.id, state.sel) : null;
   const range = new Set(state ? run.rangeOf(state.card) : []);
-  const changes = new Map((preview?.foes ?? []).map(item => [item.id, item]));
+  // 预览里会把生命个位打成新 0 的敌人：生命变化后面标“进 10”
+  const changes = new Map((preview?.foes ?? []).map(item => [item.id, { ...item, carry: (preview.zeroKeys ?? []).includes("h:" + item.id) }]));
   const moves = run.moves();
   const picking = Boolean(state?.want.foe);
   const pickingTiles = Boolean(state?.want.tile);
@@ -457,7 +516,9 @@ function mageRenderFight() {
     const tile = mageButton('<span class="line-ground-number">' + label + "</span>" +
       (trap.length ? '<span class="line-trap" title="爆裂符文 ' + trap.map(entry => entry.dmg).join("、") + '">' + mageIcon("spell") + "</span>" : ""), "tile",
       'data-id="' + index + '" data-ref="g:' + index + '" data-value="' + label + '" aria-label="地面数字 ' + label + '"' + (range.has(index) ? " data-covered" : "") +
-      (chosen ? " data-swap-choice" : "") + (!home && (pickingTiles || mageSel.tile != null) ? " data-editable-ground" : "") + (home ? " disabled" : ""), "line-tile");
+      (chosen ? " data-swap-choice" : "") + (!home && (pickingTiles || mageSel.tile != null) ? " data-editable-ground" : "") + (!home && mageCarried("g:" + index) ? " data-carried" : "") +
+      // 能编辑的地面格（星界地图、被效果改过数字的格子，v0.37）：数字画成虚线框，和牌上的游离位一样
+      (!home && run.tileOpen(index) ? " data-open-ground" : "") + (home ? " disabled" : ""), "line-tile");
     return '<div class="line-cell"' + (home ? " data-player-position" : "") + (change ? " data-hit" : "") + (change && change.after <= 0 ? " data-lethal" : "") +
       '><div class="line-actor"' + (foe ? ' data-foe-id="' + foe.id + '"' : "") + ">" + actor + "</div>" + tile + arrow + "</div>";
   }).join("");
@@ -484,18 +545,17 @@ function mageRenderFight() {
     mageUI.meters.after(tidy);
   }
   tidy.disabled = sorted;
-  const pending = Math.floor(run.carryLeft() / mageCarryStep);
-  const layers = Math.floor((run.carry ?? 0) / mageCarryStep);
+  // 进 10 圆按钮（副本的美术）：圈里写这回合还能分几份 +10；这回合分完、累计是 0、或者手里没有能接的牌时按不了
   const carryButton = mageUI.carry;
+  const total = run.carry ?? 0, left = run.carryLeft(), pending = Math.floor(left / mageCarryStep);
   carryButton.textContent = String(pending);
   carryButton.toggleAttribute("data-charged", pending > 0);
   carryButton.disabled = !run.canCarry();
-  const carryStatus = !layers ? "零能爆发后获得层数。" :
-    !pending ? "本回合已分完。下回合可重新分配，或触发新的零能爆发补充。" :
-    carryButton.disabled ? "手里需要有可编辑的伤害或护盾数值。" : "点按分配，每层提供 +" + mageCarryStep + "，加成持续到回合结束。";
   carryButton.setAttribute("aria-label", "零能涌动，本回合可分配 " + pending + " 层");
-  carryButton.title = "本场累计 " + layers + " 层。本回合待分 " + pending + " 层。" + carryStatus;
-  mageUI["zero-title"].title = carryButton.title + mageKeywords.零能爆发;
+  carryButton.title = "本场累计 " + Math.floor(total / mageCarryStep) + " 层零能（零能值 " + total + "），本回合还能分 " + pending + " 层。" +
+    (!total ? "零能爆发后获得层数。" : !left ? "本回合已分完；再触发零能爆发就能再分。" : carryButton.disabled ? "手里需要有能换的伤害或护盾数字。" :
+      "点一下：每层 +" + mageCarryStep + "，随机分给手牌上能换的伤害和护盾数字，只管这一回合；一回合可以按很多次。");
+  mageUI["zero-title"].title = carryButton.title + mageKeywords["零能涌动"];
   // 符石流转：符石袋里还剩几个，写在容量旁边
   let bag = document.getElementById("mage-bag");
   if (!bag) {
@@ -511,7 +571,7 @@ function mageRenderFight() {
     const order = mageSel.ops.length ? mageSel.ops.findIndex(item => item.tok === token.id) : mageSel.tok.indexOf(token.id);
     return mageButton('<span class="line-element-number">' + token.v + "</span>" + mageSocket(token.e), "token",
       'data-id="' + token.id + '" data-line-element' + (token.v > 9 ? ' data-wide title="' + mageKeywords.两位数 + '"' : "") + ' aria-label="符石 ' + token.v + (mageEnchants[token.e] ? "，附魔：" + mageEnchants[token.e].name : "") + '" aria-pressed="' + (mageSel.token === token.id) + '"' +
-      (order >= 0 ? ' data-order="' + (order + 1) + '"' : ""), "line-element");
+      (order >= 0 ? ' data-order="' + (order + 1) + '"' : "") + (mageCarried("k:" + token.id) ? " data-carried" : ""), "line-element");
   }).join("") || '<span class="line-empty">没有符石了</span>';
   mageUI.meters.textContent = run.load() + "/" + mageTokenCap;
   mageUI.meters.title = "符石容量";
@@ -520,7 +580,7 @@ function mageRenderFight() {
   const stormAt = mageEncounters[run.room]?.boss ? mageStorm.boss : mageStorm.normal;
   const stormText = "魔力风暴：这场战斗从第 " + stormAt + " 回合起，" + (mageSurge ? "每回合都有魔力潮涌，同时" : "") + "所有敌人的攻击每回合 +" + mageStorm.atk + "。";
   const status = (run.turn.surge ? mageChip("魔力潮涌", "这回合你手牌上的伤害和护盾数字多出一个能换的十位。这个十位跟到这张牌离开你的手为止。", "good") : "") +
-    (run.turn.zeros ? mageChip("零能爆发 ×" + run.turn.zeros, "本回合零能爆发次数。" + mageKeywords.零能爆发, "good") : "") +
+    (run.turn.zeros ? mageChip("零能爆发 ×" + run.turn.zeros, "本回合零能爆发次数。" + mageKeywords["零能爆发"], "good") : "") +
     (run.stormOn() ? mageChip("魔力风暴", stormText, "bad") : stormAt - run.round <= 2 ? mageChip(stormAt - run.round + " 回合后风暴", stormText, "bad") : "") +
     (run.burn > 0 ? mageChip("燃烧 " + run.burn, mageBurnText, "bad") : "") +
     (run.turn.glyphs ? mageChip("魔力运转 ×" + run.turn.glyphs, "本回合打出的魔力运转", "good") : "") +
@@ -529,11 +589,15 @@ function mageRenderFight() {
       mageDef(power).text.replace(/<(\w+)>/g, (_, key) => mageDef(power).p[key]).replace(/[*]/g, "") + (fired ? "（这回合已触发 " + fired + " 次）" : "（这回合还没触发）"), "good"); }).join("");
   mageUI["status-list"].innerHTML = status;
   mageUI["battle-status"].hidden = !status;
-  // 法力和奥能的当前值：打出“奥术源泉”之后才是能换的数字
-  const resource = (label, icon, current, total, tone, ref, barOpen = run.barOpen(ref)) => '<div class="mage-resource" data-tone="' + tone + '"' +
-    (current ? "" : " data-empty") + (barOpen ? ' title="现在可以拿一个符石和它的当前值交换，魔力运转也可以拿它来算。' + (run.powers.wellspring ? "" : "只管这一回合。") + '"' : "") + '><span>' + mageIcon(icon) + label + '</span><strong>' +
-    (barOpen && current <= 9 ? '<button type="button" class="mage-digit" data-action="digit" data-ref="p:' + ref + '" data-value="' + current + '" data-ink="f">' + current + "</button>" : current) +
-    "/" + total + "</strong></div>";
+  // 法力和奥能的当前值：打出“奥术源泉”之后才是能换的数字。这回合进过 10 的个位标红
+  const resource = (label, icon, current, total, tone, ref, barOpen = run.barOpen(ref)) => {
+    const carried = mageCarried("p:" + ref) ? " data-carried" : "";
+    return '<div class="mage-resource" data-tone="' + tone + '"' +
+      (current ? "" : " data-empty") + (barOpen ? ' title="现在可以拿一个符石和它的当前值交换，魔力运转也可以拿它来算。' + (run.powers.wellspring ? "" : "只管这一回合。") + '"' : "") + '><span>' + mageIcon(icon) + label + '</span><strong>' +
+      (barOpen && current <= 9 ? '<button type="button" class="mage-digit" data-action="digit" data-ref="p:' + ref + '" data-value="' + current + '" data-ink="f"' + carried + ">" + current + "</button>"
+        : carried ? (current >= 10 ? Math.floor(current / 10) : "") + '<span class="mage-digit"' + carried + ">" + current % 10 + "</span>" : current) +
+      "/" + total + "</strong></div>";
+  };
   mageUI.mana.innerHTML = '<div class="mage-resource-row">' + resource("法力", "mana", run.mana, run.maxMana, "mana", "mana") +
     resource("奥能", "spell", run.np, run.npMax, "number", "np") + '</div><span class="mage-pile-count" data-pile="draw">抽牌堆 <b>' +
     run.drawPile.length + "</b></span>" +
@@ -544,10 +608,12 @@ function mageRenderFight() {
   let hint = mageNotice || run.message;
   if (state) {
     const name = "〈" + mageDef(state.card).name + "〉";
+    // 这一下会进几次 10（预览在复制品上真的打一遍，连同顺带引发的）：写在预计结果后面
+    const carryNote = preview?.ok && preview.carries ? "（" + mageCarryTag(preview.carries) + "）" : "";
     if (!run.canPlay(state.card)) hint = name + (mageDef(state.card).unplayable ? "这是诅咒牌，不能打出。牌面上的数字可以用符石换小。" : run.costOf(state.card) > run.mana ? "法力不够。" : "现在打不出去。");
     else if (state.missing.length) hint = name + "请选：" + state.missing.join("、") + "。";
-    else if (mageDef(state.card).type === "glyph") hint = name + mageGlyphHint(state.card, state);
-    else if (state.card.key === "meld" || state.card.key === "splice") hint = name + mageMeldHint(state.card, state);
+    else if (mageDef(state.card).type === "glyph") hint = name + mageGlyphHint(state.card, state, preview?.ok ? preview.carries : null);
+    else if (state.card.key === "meld" || state.card.key === "splice") hint = name + mageMeldHint(state.card, state).replace("。", carryNote + "。");
     else if (state.want.dig) {
       const [a, b] = state.sel.ops.map(item => run.spot(item.ref));
       hint = name + (run.exchangeOk(state.sel.ops[0].ref, state.sel.ops[1].ref) ? a.name + " " + a.value + " 和" + b.name + " " + b.value + " 对调。" : "这两个数对调不了（一样大，或者会把你的生命变成 0）。");
@@ -558,11 +624,11 @@ function mageRenderFight() {
     else if (blind) hint = name + "地面数字会被随机打乱，伤害要打出之后才知道。";
     else if (preview?.ok) {
       const dealt = preview.foes.reduce((sum, item) => sum + item.before - item.after, 0);
-      hint = name + (dealt ? "预计造成 " + dealt + " 点伤害。" : preview.block ? "护盾 +" + preview.block + "。" : "可以打出。");
+      hint = name + (dealt ? "预计造成 " + dealt + " 点伤害" : preview.block ? "护盾 +" + preview.block : "可以打出") + carryNote + "。";
       // 自爆术：先说清楚自己要挨多少
       if (state.card.n.self) {
         const lost = Math.max(0, mageVal(state.card.n.self) - run.block);
-        hint = name + (lost >= run.health ? "你会先失去 " + lost + " 点生命——你会倒下！先把自伤的数字换小。" : (lost ? "你先失去 " + lost + " 点生命" : "护盾挡得住自伤") + (dealt ? "，然后造成 " + dealt + " 点伤害。" : "。"));
+        hint = name + (lost >= run.health ? "你会先失去 " + lost + " 点生命——你会倒下！先把自伤的数字换小。" : (lost ? "你先失去 " + lost + " 点生命" : "护盾挡得住自伤") + (dealt ? "，然后造成 " + dealt + " 点伤害" : "") + carryNote + "。");
       }
     }
   } else if (mageSel.token != null) hint = run.tokens.find(token => token.id === mageSel.token)?.v > 9
@@ -576,15 +642,34 @@ function mageRenderFight() {
   mageMarkTargets(mageSel.token);
 }
 
+// v0.36 统一的颜色：当前操作里能点 / 能选的目标标 data-drop-option（数字）或 data-pick-option（手牌、符石），画成绿色；选中的画成深绿
 function mageMarkTargets(tokenId) {
   const run = mageGame;
   // 选着魔力运转 / 魔力灌注时，能拿来算的虚线数字也亮起来；已经选中的标上先后
   const card = run.status === "battle" ? run.hand.find(item => item.id === mageSel.card) : null;
-  const wantOps = card && (mageAnyOps(mageDef(card)) || run.needs(card).includes("dig"));
+  const need = card ? run.needs(card) : [];
+  const wantOps = card && (mageAnyOps(mageDef(card)) || need.includes("dig"));
   const aim = wantOps ? new Set(run.aimRefs(card)) : null;
   const picked = wantOps ? mageSel.ops.map(item => item.ref) : [];
-  for (const button of mageUI.fight.querySelectorAll("button[data-ref]")) {
-    button.toggleAttribute("data-drop-option", (tokenId != null && run.canSwap(tokenId, button.dataset.ref)) || Boolean(aim?.has(button.dataset.ref)));
+  // 要选另一张手牌的牌（进位术、十全术式、聚焦、要一张攻击牌的）：能选的手牌亮绿框
+  const wantCard = Boolean(card) && (need.includes("card") || need.includes("atk"));
+  for (const element of mageUI.hand.querySelectorAll("[data-hand-card]")) {
+    const other = wantCard ? run.hand.find(item => item.id === Number(element.dataset.handCard)) : null;
+    const fits = Boolean(other) && other !== card && other.id !== mageSel.pick &&
+      (need.includes("atk") ? run.atkFits(card, other) : run.cardFits(card, other));
+    element.toggleAttribute("data-pick-option", fits);
+  }
+  // 要选符石的牌：能选的符石亮绿框（魔力运转只收一位数；魔力灌注只能选数字；星陨连矢只收两位数）
+  const wantTok = Boolean(card) && need.includes("tok") && !need.includes("dig");
+  const big = Boolean(card) && mageBigOnly.has(card.key);
+  for (const element of mageUI.elements.querySelectorAll("button[data-line-element]")) {
+    const token = wantTok ? run.tokens.find(item => item.id === Number(element.dataset.id)) : null;
+    const chosen = mageSel.ops.some(item => item.tok === token?.id) || mageSel.tok.includes(token?.id);
+    element.toggleAttribute("data-pick-option", Boolean(token) && !chosen && (!wantOps || token.v <= 9) && (!big || token.v > 9));
+  }
+  // 顶栏里解锁了的生命 / 金币数字也算（它们也能换、也能拿去算）
+  for (const button of [...mageUI.fight.querySelectorAll("button[data-ref]"), ...mageUI.status.querySelectorAll("button[data-ref]")]) {
+    button.toggleAttribute("data-drop-option", (tokenId != null && run.canSwap(tokenId, button.dataset.ref)) || Boolean(aim?.has(button.dataset.ref) && !picked.includes(button.dataset.ref)));
     button.toggleAttribute("data-aimed", picked.includes(button.dataset.ref));
     if (picked.includes(button.dataset.ref) && mageSel.ops.length > 1) button.dataset.order = mageSel.ops.findIndex(item => item.ref === button.dataset.ref) + 1;
     else button.removeAttribute("data-order");
@@ -612,9 +697,10 @@ function mageRelicNum(key) {
   const base = String(mageRelics[key].v).split("").map(Number);
   const ink = run.powers.artifice ? "f" : "s";
   return '<span class="mage-relic-num" title="' + mageRelics[key].name + "的数字。" + (run.powers.artifice ? "现在可以替换，" : "要先打出“神器调律”才能替换，") +
-    '改动只在这场战斗内有效。">' + mageNumHtml({ d: now, k: now.map((_, index) => (index === now.length - 1 ? ink : "c")) }, { refAt: () => "r:" + key, base: { d: base } }) + "</span>";
+    '改动只在这场战斗内有效。">' + mageNumHtml({ d: now, k: now.map((_, index) => (index === now.length - 1 ? ink : "c")) }, { refAt: index => (index === now.length - 1 ? "r:" + key : null), base: { d: base } }) + "</span>";
 }
 
+// ── 商店柜台（副本的美术）：货架上点一件看详情，详情栏里买 ──
 function mageShopInventory(run) {
   return { card: run.stock ?? [], relic: run.wares ?? [], charm: run.charms ?? [] };
 }
@@ -698,14 +784,21 @@ function mageInspectShop(goods) {
 }
 
 // ── 战斗以外的画面 ──
-const magePickTitle = { upgrade: "选一张牌升级", remove: "选一张牌移除", copy: "选一张牌复制", enchant: "选一颗符石附魔" };
+const magePickTitle = { upgrade: "选一张牌升级", remove: "选一张牌移除", copy: "选一张牌复制", enchant: "选一颗符石附魔", compose: "选两颗符石合成" };
+// 有自己小插画的站（副本的美术）；圣所、"战斗"站还没有插画，先用图标
+const mageRouteArt = ["rest", "shop", "event"];
+// 地图上的一站：遭遇画出敌人，其他站画小插画或图标
 function mageRouteStop(room) {
   const encounter = mageEncounters[room];
   if (!encounter) {
-    const { name } = mageRooms[room];
-    const icon = '<canvas class="mage-stop-icon" width="192" height="152" data-route-icon="' + room + '" aria-hidden="true"></canvas>';
-    return mageButton('<span class="mage-stop-art">' + icon + '</span><strong>' + name + "</strong>",
-      "enter", 'data-room="' + room + '" data-kind="' + room + '"', "quiet mage-stop");
+    const info = mageRooms[room];
+    const kind = room === "fight" ? "battle" : room;
+    const art = mageRouteArt.includes(room)
+      ? '<canvas class="mage-stop-icon" width="192" height="152" data-route-icon="' + room + '" aria-hidden="true"></canvas>'
+      : '<span class="mage-stop-glyph">' + mageIcon(info.icon) + "</span>";
+    const badge = room === "fight" ? '<span class="mage-stop-badge" title="战斗">' + mageIcon("damage") + "</span>" : "";
+    return mageButton(badge + '<span class="mage-stop-art">' + art + '</span><strong>' + info.name + "</strong>",
+      "enter", 'data-room="' + room + '" data-kind="' + kind + '" title="' + info.text + '" aria-label="' + info.name + "，" + info.text + '"', "quiet mage-stop");
   }
 
   const kind = encounter.boss ? "boss" : encounter.elite ? "elite" : "battle";
@@ -779,10 +872,10 @@ function mageRenderRoute() {
   mageUI.route.dataset.screen = status;
   if (status === "map") {
     title = "远征路线";
-    options = mageRoute[floor + 1].map(mageRouteStop).join("");
+    options = run.routeList()[floor + 1].map(mageRouteStop).join("");
   } else if (status === "boon") {
     title = "首领的宝物";
-    detail = "生命回满，通往" + mageActs[mageActOf(floor + 1)].name + "的门开了。三件遗物里挑一件带走，之后还能挑一张稀有牌。";
+    detail = "生命回满，通往" + mageActs[run.actOf(floor + 1)].name + "的门开了。三件遗物里挑一件带走，之后还能" + (run.cut ? "移除一张牌、" : "") + "挑一张稀有牌。";
     options = run.boons.map((key, index) => mageButton(mageRelicBadge(key) + "<strong>" + mageRelics[key].name + "</strong><small>" +
       mageRelicText(key) + "</small>", "boon", 'data-id="' + index + '"')).join("");
     footer = mageButton("都不要", "boon-skip");
@@ -792,27 +885,42 @@ function mageRenderRoute() {
     detail = (run.loot ? '<span class="mage-route-note mage-loot">' + mageRelicBadge(run.loot) + "获得" + mageRelicTierName[mageRelicTier(run.loot)] + "遗物 <b>" + mageRelics[run.loot].name + "</b>：" +
       mageRelicText(run.loot) + "</span>" : "") +
       "获得 " + (run.spoils ?? beaten.gold) + " 枚金币。挑一张" + (beaten.boss ? "稀有" : "") + "牌加入牌组。";
-    // 精英送的附魔先处理（刻上去或者不要），再挑牌
-    if (run.gift) {
-      detail += '<span class="mage-route-note mage-loot">精英还留下一次附魔。先决定刻在哪颗符石上，再挑牌。</span>';
-      options = mageButton(mageEnchantLine(run.gift) + "<small><b>" + mageRelicTierName[mageEnchants[run.gift].tier] + "附魔 · 挑一颗符石刻上去</b></small>", "gift");
-      footer = mageButton("不要这个附魔", "gift-skip");
+    // 精英送的附魔先处理（刻上去、改成打磨，或者都不要），再挑牌
+    if (run.polish) {
+      detail += '<span class="mage-route-note mage-loot">先把符石磨完，再挑牌。</span>';
+      ({ options, footer } = magePolishPrompt());
+    } else if (run.gift) {
+      detail += '<span class="mage-route-note mage-loot">精英还留下一次附魔，也可以换成打磨 ' + mageStoneEdit.elitePolish + " 颗符石。先选好，再挑牌。</span>";
+      options = mageButton(mageEnchantLine(run.gift) + "<small><b>" + mageRelicTierName[mageEnchants[run.gift].tier] + "附魔 · 挑一颗符石刻上去</b></small>", "gift") +
+        mageButton("<strong>打磨 " + mageStoneEdit.elitePolish + " 颗符石</strong><small>依次挑 " + mageStoneEdit.elitePolish + " 颗不同的符石，每颗 ±1~" + mageStoneEdit.polish +
+          "（结果在 0~9），附魔留着。</small><small><b>和附魔二选一</b></small>", "gift-polish");
+      footer = mageButton("都不要", "gift-skip");
+    } else if (run.cut) {
+      // 首领奖励的移除（v0.37）：先决定移不移除，再挑牌，两样都能要
+      detail += '<span class="mage-route-note mage-loot">首领还允许你移除一张牌。先选好，再挑牌。</span>';
+      options = mageButton(mageIcon("exhaust") + "<strong>移除一张牌</strong><small>从牌组里挑一张移除。不花钱，不影响挑牌。</small>", "cut-menu");
+      footer = mageButton("不移除", "cut-skip");
     } else {
       options = run.rewards.map((card, index) => mageCardFace(card, "claim", 'data-id="' + index + '"')).join("");
       footer = mageButton("跳过", "skip");
     }
   } else if (status === "shop") {
     title = "卷轴商店";
+    // 牌、遗物、附魔摆在柜台上（副本的美术）；符石合成 / 删除（v0.37）留在柜台下面
     scene = mageShopScene(run);
+    detail = "符石储备 " + run.reserve.length + " 颗。";
+    options = mageStoneService("compose") + mageStoneService("trim");
     footer = mageButton("移除一张牌 · " + run.removePrice() + " 金币", "remove-menu", run.removed || run.gold < run.removePrice() ? "disabled" : "") + mageButton("离开商店", "leave");
   } else if (status === "event") {
     const event = run.event;
     const def = mageEvents[event.key];
     title = def.name;
-    if (mageEventScenes[event.key]) scene = '<canvas class="mage-scene-illustration mage-event-illustration" data-mage-event-art="' + event.key + '" width="600" height="560" aria-hidden="true"></canvas>';
+    // 没有自己场景图的奇遇借别的（def.art，v0.37 炼金坩埚借女巫大锅）
+    const sceneKey = mageEventScenes[event.key] ? event.key : mageEventScenes[def.art] ? def.art : null;
+    if (sceneKey) scene = '<canvas class="mage-scene-illustration mage-event-illustration" data-mage-event-art="' + sceneKey + '" width="600" height="560" aria-hidden="true"></canvas>';
     detail = def.text + (event.log.length ? '<span class="mage-route-note mage-loot">' + (event.loot ? mageRelicBadge(event.loot) : "") + event.log.join(" ") + "</span>" : "");
     if (event.pick) options = mageButton(mageIcon("spell") + "<strong>" + magePickTitle[event.pick] + "</strong><small>" +
-      (event.pick === "enchant" ? "打开符石袋挑一颗。" : "打开牌组挑一张。") + "挑完才能上路。</small>", "event-pick");
+      (event.pick === "enchant" ? "打开符石袋挑一颗。" : event.pick === "compose" ? "打开符石袋挑两颗。" : "打开牌组挑一张。") + "挑完才能上路。</small>", "event-pick");
     else if (!event.done) options = run.eventOptions().map((option, index) => mageButton("<strong>" + option.label + "</strong><small>" + option.text + "</small>",
       "event", 'data-id="' + index + '"' + (option.ok ? "" : " disabled"))).join("") +
       // 每件事都能直接走：和别的选项摆在一起，不藏在角落
@@ -823,6 +931,25 @@ function mageRenderRoute() {
     detail = "在下一场战斗之前休息，或者精修一张牌。";
     options = mageButton(mageIcon("heart") + "<strong>休息</strong><small>回复 " + mageRestHeal + " 点生命</small>", "heal") +
       mageButton(mageIcon("spell") + "<strong>精修</strong><small>升级一张牌</small>", "upgrade-menu");
+  } else if (status === "shrine") {
+    // 圣所（v0.37）：四选一。做不了的项灰掉并写原因（见引擎 shrineWhy）；打磨开了之后照精英奖励的样子磨，磨完点“继续上路”
+    title = mageRooms.shrine.name;
+    detail = "残破的祭坛上还有微光。在这里放下一样东西，或者磨亮一样东西——只能选一样。";
+    const used = run.shrine?.used;
+    if (run.polish) {
+      ({ options, footer } = magePolishPrompt());
+    } else if (used) {
+      detail += '<span class="mage-route-note mage-loot">' + (used === "polish" ? "符石打磨好了。" : "祭坛的光暗了下去。") + "</span>";
+      footer = mageButton("继续上路", "leave");
+    } else {
+      const why = kind => run.shrineWhy(kind);
+      const line = (icon, name, text, kind, action) => mageButton(mageIcon(icon) + "<strong>" + name + "</strong><small>" + text + "</small>" +
+        (why(kind) ? "<small><b>" + why(kind) + "</b></small>" : ""), action, why(kind) ? "disabled" : "");
+      options = line("exhaust", "移除一张牌", "从牌组里挑一张移除。每层只有一次。", "remove", "shrine-remove-menu") +
+        line("spell", "打磨 " + mageShrine.polish + " 颗符石", "依次挑 " + mageShrine.polish + " 颗不同的符石，每颗 ±1~" + mageStoneEdit.polish + "（结果在 0~9），附魔留着。", "polish", "shrine-polish") +
+        line("subtract", "删除 1 颗符石", "从储备里拿掉一颗，不花钱。储备至少留 " + mageStoneEdit.min + " 颗。", "trim", "shrine-trim-menu") +
+        mageButton("<strong>什么都不做</strong><small>继续上路。</small>", "leave", "", "quiet mage-skip-option");
+    }
   } else {
     title = status === "win" ? "远征完成" : "生命耗尽";
     const { turns, swaps, casts, glyphs, pairs } = run.stats;
@@ -830,16 +957,16 @@ function mageRenderRoute() {
     footer = mageButton("再开一局", "restart");
   }
   // 在地图上看的是下一站所在的那一层；其余画面看当前这一站
-  const at = Math.max(0, status === "map" ? Math.min(floor + 1, mageRoute.length - 1) : floor);
-  const actIndex = mageActOf(at);
-  const kicker = "第" + "一二三四五"[actIndex] + "层 · " + mageActs[actIndex].name + " · 第 " + (at % mageActSize + 1) +
-    " / " + mageActSize + " 站";
+  const at = Math.max(0, status === "map" ? Math.min(floor + 1, run.routeList().length - 1) : floor);
+  const where = mageStation(run, at);
+  const kicker = "第" + "一二三四五"[where.act] + "层 · " + mageActs[where.act].name + " · 第 " + where.index + " / " + where.size + " 站";
+  // 走过的路：地图上画成小图标，其他画面写名字
   const path = run.path.map(room => {
     const info = mageEncounters[room] ?? mageRooms[room];
     if (status !== "map") return "<span>" + info.name + "</span>";
-    const icon = mageRooms[room]
+    const icon = mageRouteArt.includes(room)
       ? '<canvas width="192" height="152" data-route-icon="' + room + '" aria-hidden="true"></canvas>'
-      : mageIcon(info.boss ? "crown" : info.elite ? "defeat" : "damage");
+      : mageIcon(info.icon ?? (info.boss ? "crown" : info.elite ? "defeat" : "damage"));
     return '<span class="mage-stop-past" role="img" title="' + info.name + '" aria-label="' + info.name + '">' + icon + "</span>";
   }).join("");
   mageUI.route.innerHTML = '<span class="line-kicker">' + kicker + '</span><h1 tabindex="-1">' + title +
@@ -856,16 +983,24 @@ function mageRenderRoute() {
   }
 }
 
+// 第 at 站在第几层、是这一层的第几站（从 1 起）、这一层一共几站。走引擎的 actOf / actStart，各层站数不一样也对（v0.37）
+function mageStation(run, at) {
+  const act = run.actOf(at), start = run.actStart(act);
+  return { act, index: at - start + 1, size: Math.max(1, run.actStart(act + 1) - start) };
+}
+
 // 顶栏里的一个数：个位在权限牌生效时可以换
 function mageVitalDigits(value, ref) {
   const text = String(value);
-  // 解锁了几次，就从个位起开放几位
-  const level = mageGame.status === "battle" ? Number(mageGame.turn[ref] || 0) : 0;
+  // 解锁了几次，就从个位起开放几位（本回合的 + 这场战斗的，和引擎的 statLevel 一致）
+  const level = mageGame.status === "battle" ? mageGame.statLevel(ref) : 0;
   return text.split("").map((digit, index) => {
     const place = text.length - 1 - index;
+    // 这回合进过 10 的个位标红
+    const carried = !place && mageCarried("p:" + ref) ? " data-carried" : "";
     return place < level
-      ? '<button type="button" class="mage-digit" data-action="digit" data-ref="p:' + ref + (place ? ":" + place : "") + '" data-value="' + digit + '" data-ink="f">' + digit + "</button>"
-      : digit;
+      ? '<button type="button" class="mage-digit" data-action="digit" data-ref="p:' + ref + (place ? ":" + place : "") + '" data-value="' + digit + '" data-ink="f"' + carried + ">" + digit + "</button>"
+      : carried ? '<span class="mage-digit"' + carried + ">" + digit + "</span>" : digit;
   }).join("");
 }
 function mageVital(name, icon, value, ref, title, tail = "") {
@@ -887,8 +1022,8 @@ function mageRender() {
   // 生命和上限放在同一个框里：75/75
   mageUI.status.innerHTML = mageVital("health", "heart", run.health, "hp", "生命 / 生命上限",
     '<span class="mage-vital-max">/' + mageVitalDigits(run.maxHealth, "max") + "</span>") + mageVital("money", "coin", run.gold, "gold", "金币") +
-    (run.floor >= 0 ? '<span class="mage-act" title="' + mageActs[mageActOf(run.floor)].name + "，一共 " + mageActs.length + ' 层">' +
-      "一二三四五"[mageActOf(run.floor)] + "层 <b>" + (run.floor % mageActSize + 1) + "</b>/" + mageActSize + "</span>" : "") +
+    (run.floor >= 0 ? '<span class="mage-act" title="' + mageActs[mageStation(run, run.floor).act].name + "，一共 " + mageActs.length + ' 层">' +
+      "一二三四五"[mageStation(run, run.floor).act] + "层 <b>" + mageStation(run, run.floor).index + "</b>/" + mageStation(run, run.floor).size + "</span>" : "") +
     '<span class="mage-relics" aria-label="遗物">' + run.relics.map(key => mageRelicBadge(key, Boolean(run.relicUsed[key])) + (fighting ? mageRelicNum(key) : "")).join("") + "</span>";
   mageUI.deck.title = "牌组 · " + run.deck.length + " 张";
   mageUI.deck.setAttribute("aria-label", mageUI.deck.title);
@@ -952,6 +1087,7 @@ function mageFloat(before) {
   else if (run.block > before.block) add(before.me, "+" + (run.block - before.block) + " 盾", "block");
 }
 
+// 这次动作里被打倒的敌人：事件里没标"倒下"的补一条，标了但其实没倒（又站起来）的去掉
 function mageBattleEvents(events, before, run) {
   const defeated = new Set(before.foes.filter(old => old.hp > 0 &&
     (run.foes.find(foe => foe.id === old.id)?.hp ?? 0) <= 0).map(foe => foe.id));
@@ -965,7 +1101,7 @@ function mageBattleEvents(events, before, run) {
   return battle;
 }
 
-// 引擎生成结果和动作事件，画面按动作顺序播放，再显示新的回合或战斗结果。
+// 先结算和存档，再用旧画面播放本次动作。
 const mageCanAnimate = () => typeof Element.prototype.animate === "function" &&
   !magePhonePortrait.matches && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -977,6 +1113,7 @@ async function mageDo(action, plan) {
   const animate = mageCanAnimate();
   const focus = document.activeElement?.matches(":focus-visible") ? document.activeElement : null;
   let done;
+  // 不播动画时也收事件：音效要用
   mageEffectListeners.set(run, event => events.push(event));
   try {
     done = action();
@@ -1063,7 +1200,7 @@ async function mageDo(action, plan) {
       mageUI.fight.removeAttribute("aria-busy");
     }
   } else mageRender();
-  if (done && plan.kind === "swap" && animate && run.status === "battle") {
+  if (done && plan.landings?.length && animate && run.status === "battle") {
     for (const selector of plan.landings) {
       document.querySelector(selector)?.setAttribute("data-swap-land", "");
     }
@@ -1106,13 +1243,22 @@ function mageAskCast(state) {
       run.lockList(state.card).map(target => choice(run.lockName(target), "", 'data-lock="' + target + '"')).join("") + "</div>", back);
     return true;
   }
-  // 魔力运转（v0.35）：得数有几种摆法时，弹窗选一种（默认的排第一）。得数只能回到参加运算的位置
-  const made = state.sel.give == null ? mageGlyphPlan(state) : null;
-  if (made?.plan && made.plan.list.length > 1) {
-    const { plan } = made;
+  // 魔力运转（v0.36）：一律弹窗确认得数去哪——只有一种摆法、或者得数只变成符石时也弹，不再直接结算。
+  // 每种摆法一格，一行一个去处（位置名 + 数字），会进 10 的标出来；默认的排第一。得数只能回到参加运算的位置
+  const made = mageDef(state.card).type === "glyph" && state.sel.give == null ? mageGlyphPlan(state) : null;
+  if (made) {
+    const { plan, head } = made, many = plan.list.length > 1;
     const order = [plan.pick, ...plan.list.map((_, index) => index).filter(index => index !== plan.pick)];
-    mageShowDialog(name + "得数怎么放？", "<p>" + mageGlyphHint(state.card, state).split(" → ")[0] + "。得数只能放回参加运算的位置。</p>" +
-      '<div class="mage-choices">' + order.map(index => choice(mageOptionText(plan.list[index]), index === plan.pick ? "默认" : "", 'data-give="' + index + '"')).join("") + "</div>", back);
+    // 这种摆法一共进几次 10：在复制品上真的打一遍（连同它顺带引发的，比如湮灭脉冲打出的整十）
+    const carries = index => { const seen = run.preview(state.card.id, { ...state.sel, give: index }); return seen?.ok ? seen.carries : plan.list[index].zeros; };
+    mageShowDialog(name + (many ? "得数怎么放？" : "得数去向"), "<p>" + head + "。" + (many ? "选一种摆法：" : "点一下打出：") + "</p>" +
+      '<div class="mage-choices mage-give">' + order.map(index => {
+        // 去处上已经逐个标了“进 10”；底下只在一共 2 次以上、或者还会顺带多进时写总数
+        const total = carries(index), own = plan.list[index].zeros;
+        const tag = total > own ? "共" + mageCarryTag(total) : total > 1 ? mageCarryTag(total) : "";
+        return choice(mageOptionLines(plan.list[index]).map(line => "<span>" + line + "</span>").join("") || "<span>没有变化</span>",
+          [many && index === plan.pick ? "默认" : "", tag ? '<i class="mage-carry-mark">' + tag + "</i>" : ""].filter(Boolean).join(" "), 'data-give="' + index + '"');
+      }).join("") + "</div>", back);
     return true;
   }
   if (state.want.conv && state.sel.conv == null) {
@@ -1146,12 +1292,15 @@ function mageCast(state) {
   const { card, sel } = state;
   const all = ["allin", "grand", "ley", "selfdestruct"].includes(card.key) || (card.key === "skyfall" && card.all);
   const range = all ? [1, 9] : run.rangeOf(card);
+  // 魔力运转改写的数字：打完轻轻跳一下（和替换落地同一个动画），不再靠变色标“改过”
+  const made = mageGlyphPlan(state), option = made ? made.plan.list[sel.give] ?? made.plan.list[made.plan.pick] : null;
+  const landings = (option?.set ?? []).map(entry => 'button[data-ref="' + entry.ref + '"]');
   return mageDo(() => {
     const played = run.play(card.id, sel);
     if (played) mageSel = mageBlankSel();
     else { mageSel.stat = null; mageSel.conv = null; mageSel.give = null; mageSel.lock = null; }
     return played;
-  }, { kind: "cast", id: card.id, key: card.key, range });
+  }, { kind: "cast", id: card.id, key: card.key, range, landings });
 }
 
 function mageTrySwap(tokenId, ref, dropped = false) {
@@ -1186,63 +1335,96 @@ function mageNewRun(flow) {
   return mageDo(() => true, { kind: "new" });
 }
 
+// 这局的路线上有没有圣所（v0.37 正式路线每层一个；走 v0.36 老路线的老存档没有，就不在规则页、符石袋里提它）
+function mageShrineOn() { return mageGame.routeList().some(stop => stop.includes("shrine")); }
+// 规则页用：这局路线每层几站（各层一样就是一个数）、每层哪几站有奇遇（从 1 起，拼好的“第 4 站和第 11 站”“第 3、7 和 11 站”；各层一样才给，不然 null）。
+// 按这局自己的路线算（v0.37）
+function mageRouteFacts(run = mageGame) {
+  const acts = mageActs.map((_, act) => run.routeList().slice(run.actStart(act), run.actStart(act + 1)));
+  const sizes = acts.map(part => part.length);
+  const events = acts.map(part => part.map((stop, index) => (stop.includes("event") ? index + 1 : 0)).filter(Boolean).join("、"));
+  const list = events[0] ? events[0].split("、") : [];
+  const phrase = list.length <= 2 ? list.map(n => "第 " + n + " 站").join("和") : "第 " + list.slice(0, -1).join("、") + " 和 " + list[list.length - 1] + " 站";
+  return { size: sizes.every(n => n === sizes[0]) ? String(sizes[0]) : sizes.join(" / "), events: events.every(text => text === events[0]) && events[0] ? phrase : null,
+    fight: run.routeList().some(stop => stop.includes("fight")) };
+}
+
 function mageRulesHtml() {
+  const shrine = mageShrineOn(), facts = mageRouteFacts();
   return (mageGame.flow ? "<h3>这一局用的是试验规则</h3><p>" + mageFlowText + "所以换下来的数字、算出来的符石只能当回合用。点右上角的“新远征”可以换回原版。</p>" : "") +
     "<h3>三种资源</h3><p><b>法力</b>：打出手牌，每回合 3 点。<b>奥能</b>：替换数字，每回合 2 点，每次 1 点。<b>符石</b>：" +
-    (mageGame.flow ? "每回合摸 " + mageFlowDraw + " 个，没用完的下回合放掉，" : "开局摸 " + mageStartTokens + " 个，整场保留，用掉不补，") + "最多 " + mageTokenCap + " 个。符石按拿到的先后摆着，想排整齐就点“整理”。</p>" +
-    "<p><b>法力和奥能本来不能改</b>，要靠牌开放，和地面数字一样：打出<b>星界地图</b>之后地面数字能换，打出<b>奥术源泉</b>之后法力和奥能的<b>当前值</b>能换（3 点法力换成 9 点，照常花 1 点奥能），魔力运转也可以拿它们来算。两位数的符石放不进去。</p>" +
+    (mageGame.flow ? "每回合摸 " + mageFlowDraw + " 个，没用完的下回合放掉，" : "开局摸 " + mageStartTokens + " 个，整场保留，用掉不补，") + "最多 " + mageTokenCap + " 个。符石按拿到的先后摆着，想排整齐就点“整理”。牌上写的“随机符石”是 1~9 里随机一个。</p>" +
+    "<p><b>造成伤害</b>护盾能挡；<b>失去生命</b>护盾挡不住。</p>" +
+    "<p><b>法力和奥能本来不能改</b>，要靠牌开放，和地面数字一样：打出<b>星界地图</b>之后地面数字能换；打出<b>能量解构</b>的这回合，法力和奥能的<b>当前值</b>能换（3 点法力换成 9 点，照常花 1 点奥能），魔力运转也可以拿它们来算；升级的<b>法力燃烧</b>在手里时，法力也能改。只收一位数。</p>" +
     "<h3>替换数字</h3><p>把符石拖到<b>虚线框</b>里的数字上（或者先点符石再点数字），两边互换。换下来的数字留在符石栏，下回合还能用。" +
-    "手牌上的替换到打出或回合结束为止；敌人的意图只改这一回合；地面数字和生命是真的改了。<b>地面数字默认不能动</b>：打出星界地图之后，才能拿符石换它，或者点两个地面数字把它们对调。</p>" +
+    "手牌上的替换到打出或回合结束为止；敌人的意图只改这一回合；地面数字和生命是真的改了。<b>地面数字默认不能动</b>：打出星界地图之后，才能拿符石换它，或者点两个地面数字把它们对调。" +
+    "<b>地面数字被效果改过</b>（空间置换、地震术……），那一格<b>本场就能编辑</b>（虚线框）。" +
+    "地面可以出现相同的数字，落点和起止点对所有同号格生效。</p>" +
     "<p>虚线框是<b>游离位</b>，能直接换。带实线底的是<b>固化位</b>，要靠权限牌（溶解术、命运之书、支配意志……）解开。什么都没有的是<b>铭刻位</b>，永远改不了。</p>" +
+    "<p><b>颜色</b>：<b>绿</b> = 现在能点、能选（深绿 = 已选中）；<b>红</b> = 本回合触发过零能爆发，下回合恢复。改过的数字不变色。</p>" +
     "<p><b>解锁是一位一位来的</b>：所有写着“解锁”的牌都先解开个位；个位本来就是游离的，或者同一个数再解锁一次，就轮到十位，再往上是百位。" +
     "比如对同一个敌人打两张洞察弱点，它生命的个位和十位就都能换了。“本回合”的解锁到回合结束就收回。</p>" +
     "<p><b>牌上的数字改了就留整场战斗</b>：不管是换符石、魔力运转还是别的牌改的，这张牌打出、弃掉、洗回抽牌堆之后还是改过的数，下一场战斗才恢复原样。费用也一样。</p>" +
-    "<h3>魔力运转</h3><p>魔力运转是手牌，用来把符石算成别的数。牌面中间的符号就是它做的事：</p><table>" +
-    "<tr><th>附加 ＋</th><td>两个符石加起来，得数的每一位变成一个符石。3 ＋ 4 → 7，4 ＋ 6 → 1、0。</td></tr>" +
-    "<tr><th>削减 －</th><td>两个符石相减，变成它们的差。8 － 5 → 3，5 － 5 → 0。</td></tr>" +
-    "<tr><th>倍增 ×</th><td>两个符石相乘，得数的每一位变成一个符石。2 × 3 → 6，7 × 8 → 5、6。</td></tr>" +
-    "<tr><th>分流 ÷</th><td>把一个符石平均分成几份。8 ÷ 2 → 4、4。</td></tr>" +
-    "<tr><th>复刻 ＝</th><td>复制一个符石。</td></tr>" +
-    "<tr><th>补全</th><td>一个符石变成“10 减它”。3 → 7。</td></tr>" +
-    "<tr><th>激化</th><td>一个符石自己乘自己。7 → 4、9。</td></tr>" +
+    "<h3>魔力运转</h3><p>拿来算的数：<b>符石</b>，或者<b>任意能编辑的数字</b>（虚线：敌人的意图、生命，手牌上的数字……；汇聚只算符石）。" +
+    "<b>放回原位</b>：得数回到参加运算的位置——每个数字拿一位，不够就补 0，多出来的变成符石；拿去算的符石用掉。打出时弹窗写明每个得数去哪，你点一种摆法才结算。改数字不花奥能。</p><table>" +
+    "<tr><th>附加 ＋</th><td>3 ＋ 4 → 7，4 ＋ 6 → 1、0。</td></tr>" +
+    "<tr><th>削减 －</th><td>8 － 5 → 3，5 － 5 → 0。</td></tr>" +
+    "<tr><th>倍增 ×</th><td>2 × 3 → 6，7 × 8 → 5、6。</td></tr>" +
+    "<tr><th>分流 ÷</th><td>平均分，份数是第二个数。8 ÷ 3 → 3、3、2。</td></tr>" +
+    "<tr><th>复刻 ＝</th><td>复制一个数，复制品是新符石。</td></tr>" +
+    "<tr><th>补全</th><td>变成“10 减它”。3 → 7。</td></tr>" +
+    "<tr><th>激化</th><td>自己乘自己。7 → 4、9，3 → 0、9。</td></tr>" +
     "<tr><th>汇聚</th><td>所有一位数的符石加成一个。</td></tr></table>" +
-    "<p><b>＋、－、×</b> 的第二个数，也可以不选符石，改点<b>任意一个虚线数字</b>（敌人的意图、生命，你手牌上的数字……）。得数只有一位时直接填回那个位置；得数是两位时会弹出窗口，让你选哪一位填进去，另一位回符石栏。这样改数字不花奥能。</p>" +
     "<h3>两位数的符石</h3><p>两位数的符石要靠专门的牌：符文拼接（两个符石拼起来，最高 99）、汇聚（所有符石加起来）、" +
-    "进位法则和矮人熔炉（附加、倍增、激化的得数不拆开，最高 81）。</p>" +
+    "进位法则和矮人熔炉（倍增、激化的得数达到 10 就不拆开，最高 81）。</p>" +
     "<p>两位数的符石<b>占 2 格</b>符石栏，放不下就溢出。它<b>只能换进手牌上的数字</b>：占两位，那个数多出一位（魔法飞弹的 4 换成 18，伤害就是 18；1[0] 的个位换成 18 就是 118），" +
     "一个数最多三位，改了留整场战斗。也可以被“用掉符石”的牌整个用掉（奥术箭用掉 18 就是 18 的两倍）。它不能再参加魔力运转，也换不到敌人身上。</p>" +
-    "<h3>零能爆发</h3><p>用法术<b>造出新的 0 符石</b>，或让<b>可编辑的个位</b>得到新的 0，就能触发零能爆发。比如算出 4 ＋ 6 ＝ 10 或 5 － 5 ＝ 0，用进位术把牌上的 4 变成 10，或者正好把敌人可编辑的生命打到 0。" +
-    "处决还可让敌人停在下一个整十，归零斩可抹掉生命个位，升级后的法力燃烧可烧光已解锁的法力。锁着的数、直接换上 0、复制已有的 0 都不触发。普通双数运算也要求参与的两个数都不是 0。</p>" +
-    "<h3>零能涌动</h3><p>每次爆发给本场战斗攒 <b>1 层零能</b>，每层相当于 <b>" + mageCarryStep + " 点零能</b>。圆形按钮只显示本回合还可分的层数。点一下就免费把这些层分给手牌上<b>可编辑的伤害和护盾数值</b>，每层提供 +" + mageCarryStep + "，同一张牌可以接到多层。" +
-    "加成写在数值后面，如 4 <b>+20</b> 就是 24，多段攻击的每一段都吃到加成。回合结束会清掉牌上的加成，下回合可以重新分配本场攒下的全部层数。</p>" +
-    "<p>本回合分过后，如果再触发零能爆发，按钮会重新亮起。手里没有合格的牌时，等摸到牌再分。<b>聚焦</b>可把一半加成指定给一张牌，升级后可以把全部加成都给它。</p>" +
-    "<p><b>零点回响</b>、<b>十之法则</b>和<b>寂静护壁</b>会在爆发时触发。<b>乘势冲击</b>、<b>回环结界</b>、<b>灵光一现</b>和<b>生命解析</b>看本回合有没有爆发。<b>蓄能壁垒</b>和<b>清算</b>直接读取本场累计零能值，已经分出去的层也算。</p>" +
-    "<p>零能爆发是零能者的角色特性。黄铜星盘、回响指环和贤者冠冕每回合只认第一次。每击败一位首领，之后每场战斗开局额外获得 " + (mageCarryStart / mageCarryStep) + " 层零能。</p>" +
+    "<h3>零能爆发</h3><p>效果让<b>能编辑的数字</b>（符石，或虚线数字）的<b>个位新变成 0</b>，就是一次<b>零能爆发</b>。每个新 0 各算一次。</p>" +
+    "<p><b>算</b>：魔力运转写回去的数字，<b>原来个位不是 0、现在是 0</b>，各算一次（4 ＋ 6 → 1、0 一次；两个数字 5 － 5 → 0、0 两次；0 符石 × 数字 5 → 0 一次；数字 0 ＋ 数字 5 摆成 5、0 一次）；" +
+    "<b>新造出的符石个位是 0</b>，各算一次（激化 0、复刻 0、0 符石 × 5 符石、汇聚得数个位是 0）。还有：伤害把虚线生命的<b>个位打成新 0</b>（23 → 20、7 → 0）；处决；归零斩；法术窃取偷到 0；进位术；十全术式；法力 / 奥能能编辑时<b>花到 0</b>。</p>" +
+    "<p><b>不算</b>：<b>0 写回 0</b>（数字 0 ＋ 数字 5 摆成 0、5；数字 0 × 数字 0）；<b>替换</b>（拿符石换、对调、魔力灌注，换完是 0、替换付的奥能付到 0 都不算）；<b>锁着的数字</b>（敌人的生命、意图，你的法力，先用权限牌解开）；<b>个位本来就是 0</b>（伤害把 20 打成 10、0）；敌人的回合、回合开始的布置。</p>" +
+    "<p><b>同一个数字每回合只算一次</b>：本回合触发过零能爆发的数字标红，下回合恢复。打死敌人时它的生命可以是负数，打成负数不算。</p>" +
+    "<h3>零能涌动</h3><p>每次零能爆发，这场战斗积攒 <b>1 层零能</b>（= 10 点零能值），一直留到战斗结束；“零能涌动”圆按钮的圈里写着本回合还能分几层。<b>按钮不花任何东西，一回合可以按很多次</b>，但每回合能分的总量就是本场累计的层数：每按一次，把<b>还没分出去的层数</b>逐层<b>随机</b>分给此刻手牌上<b>能换的伤害和护盾数字</b>，每层 +10，一张牌可以接到好几层。" +
+    "加成写在数字后面（4 <b>+20</b> 就是 24），<b>只管这一回合</b>，下回合又能把本场累计的全部层数从头再分。多段攻击每一段都吃到加成。</p>" +
+    "<p>想让某张牌稳拿全部加成，就先把别的攻击牌和护盾牌打掉再按。按过之后这回合又触发零能爆发，按钮会重新亮起来，圈里的层数会变回来，再按一次把新增的分出去。手里没有能接的牌时按钮按不下去，等摸到牌再按。</p>" +
+    "<p>带“零能爆发”的牌让那一下顺带发生别的事：<b>零点回响</b>抽牌，<b>十之法则</b>回法力（这两张每回合只管第一次），<b>湮灭脉冲</b>打全体，<b>寂静护壁</b>给护盾，<b>整十律</b>让下一张攻击牌伤害翻倍，<b>余烬连射</b>本回合零能爆发几次就多打几次。" +
+    "还有一批牌带“已爆发”，看的是本回合触发过零能爆发没有：<b>乘势冲击</b>改打全体，<b>回环结界</b>护盾翻倍，<b>灵光一现</b>不花法力，<b>生命解析</b>多解锁一位。<b>蓄能壁垒</b>和<b>清算</b>直接按本场累计零能值算护盾和伤害。</p>" +
+    "<p><b>成长</b>：每打倒一个首领，之后每场战斗开局先有 " + (mageCarryStart / mageCarryStep) + " 层零能（第二层的战斗开局 " + (mageCarryStart / mageCarryStep) + " 层，第三层的战斗开局 " + (mageCarryStart * 2 / mageCarryStep) + " 层）。</p>" +
+    "<p><b>角色特性</b>：零能爆发是零能者的角色特性。黄铜星盘、回响指环、贤者冠冕这几件遗物写的是“触发角色特性后”，每回合只管第一次。</p>" +
     "<h3>魔力风暴</h3>" + (mageSurge ? "<p><b>魔力潮涌</b>：这回合你<b>整手牌的伤害和护盾数字都多出一个十位</b>，而且不限次数。带“审判”的敌人，审判落下前的那个回合会自动潮涌。" +
     "本来就是两位数的，十位变成能换的。这个十位跟到这张牌离开你的手为止：打出或弃掉就没了，保留在手里的牌一直带着。</p>" : "") +
-    "<p><b>魔力风暴</b>：战斗拖到第 " + mageStorm.normal + " 回合（首领战第 " + mageStorm.boss + " 回合）起，" + (mageSurge ? "每回合都有魔力潮涌，同时" : "") + "所有敌人的攻击每回合 +" + mageStorm.atk + "。拖得越久，对面出手越重，抓紧用零能涌动强化手牌。</p>" +
+    "<p><b>魔力风暴</b>：战斗拖到第 " + mageStorm.normal + " 回合（首领战第 " + mageStorm.boss + " 回合）起，" + (mageSurge ? "每回合都有魔力潮涌，同时" : "") + "所有敌人的攻击每回合 +" + mageStorm.atk + "。拖得越久，对面出手越重，趁早把零能涌动的加成兑现掉。</p>" +
     "<h3>咏唱牌</h3><p>咏唱牌不看数字，看的是这回合出牌的先后：<b>序章</b>让下一张牌打出后回手，<b>双重咏唱</b>让下一张攻击牌结算两次，<b>回响咒</b>把上一张牌再结算一次，" +
     "<b>连锁反应</b>让每回合第三张攻击或技能牌结算两次，<b>三相咏唱</b>奖励一回合里打齐攻击、技能、魔力运转，<b>摹写</b>把一张手牌原样抄一份。它们可以叠在同一张牌上。</p>" +
     "<h3>近战和远程</h3><p>敌人分两种。<b>远程</b>敌人站在哪儿都打得到你。<b>近战</b>敌人（带“近战”标记）要走到你面前——和你相差不超过 1 格——才打得到；" +
     "还没走到时，它的攻击意图会变淡并标着“够不着”，那一回合的攻击落空。近战敌人每回合朝你走几格（各不相同，走得快的更危险），可以越过别的敌人，但前面那格被占着就只能排在后面等。有的近战<b>手长</b>（标着“手长 2 格”）：离你 2 格就打得到，排在第二位也照样打。</p>" +
     "<h3>符石附魔</h3><p>每个符石右下角有一个附魔槽，一颗只能刻一种，刻上去就一直在（新的会顶掉旧的）。" +
-    "来源有三个：商店的附魔服务（每家两种，付钱后挑一颗符石）、打赢精英送一次、奇遇（符文工匠、流脂古树）。</p>" +
+    "来源有三个：商店的附魔服务（每家两种，付钱后挑一颗符石）、打赢精英送一次（也可以换成打磨）、奇遇（符文工匠、流脂古树）。</p>" +
     "<p><b>附魔跟着数字走</b>：拿带附魔的符石去换一个数字，附魔就跟着那个数到了牌上或敌人身上，换回来的数带着那边原有的附魔。" +
     "落在数位上的附魔只管这一场战斗，下一场符石还是原样抽出来。写着“留在符石上”的几种不跟着走。</p>" +
     "<p><b>带附魔的数字参加魔力运转</b>（＋－×÷）：附魔随机落到一个得数上；两个数都带附魔就各落一个，得数不够分的那个消失。＝ 是复制，复制品没有附魔。</p>" +
-    "<p><b>燃烧</b>（状态）：回合开始时受到等于燃烧层数的伤害，无视护盾，然后层数减半。你和敌人都可能被点着。</p>" +
+    "<p><b>燃烧</b>（状态）：回合开始时失去等于燃烧层数的生命（护盾挡不住），然后层数减半。你和敌人都可能被点着。</p>" +
     "<table>" + Object.values(mageEnchants).map(ench => "<tr><th>" + ench.name + "<br><small>" + mageRelicTierName[ench.tier] + (ench.only ? " · 只在奇遇" : "") + "</small></th><td>" + ench.text + "</td></tr>").join("") + "</table>" +
+    "<h3>符石编辑</h3><p>战斗以外，储备里的符石还能这样改（储备至少留 " + mageStoneEdit.min + " 颗，到了就不能再合成、删除）：</p><table>" +
+    "<tr><th>合成</th><td>两颗合成一颗：＋（和不超过 9）或 －（大减小）。两颗都有附魔时挑一个留下。商店每家一次，" + mageStoneEdit.compose + " 金币起，每合成过一次 +" + mageStoneEdit.composeStep +
+    "；奇遇“炼金坩埚”付生命合成一次。</td></tr>" +
+    "<tr><th>删除</th><td>拿掉一颗。商店每家一次，" + mageStoneEdit.trim + " 金币起，每删过一颗 +" + mageStoneEdit.trimStep + "（和删牌分开算）" + (shrine ? "；圣所免费删一颗" : "") + "。</td></tr>" +
+    "<tr><th>打磨</th><td>一颗符石 ±1~" + mageStoneEdit.polish + "（结果在 0~9），附魔留着。打赢精英时可以不要附魔，改成打磨 " + mageStoneEdit.elitePolish + " 颗不同的符石" +
+    (shrine ? "；圣所可以打磨 " + mageShrine.polish + " 颗" : "") + "。</td></tr>" +
+    "<tr><th>附魔</th><td>见上面的“符石附魔”。</td></tr></table>" +
     "<h3>关键词</h3><table>" + Object.entries(mageKeywords).map(([word, text]) => "<tr><th>" + word + "</th><td>" + text + "</td></tr>").join("") +
     "</table>" +
-    "<h3>三层远征</h3><p>一共三层：" + mageActs.map(act => act.name).join("、") + "，每层 " + mageActSize +
-    " 站，最后一站是首领。打倒前两层的首领会回满生命，并从三张稀有牌里挑一张。越往上，奖励和商店里越容易直接出现升级过的牌。</p>" +
-    "<h3>奇遇</h3><p>每层第 3 站和第 8 站可以不打仗，改走“奇遇”：随机遇到一件事，每个选项都把代价和好处写明，每件事都可以选“什么都不做”直接走。有的选项会打起来，赢了照常拿战利品。" +
+    "<h3>三层远征</h3><p>一共三层：" + mageActs.map(act => act.name).join("、") + "，每层 " + facts.size +
+    " 站，最后一站是首领。" + (facts.fight ? "地图上写“战斗”的站，到了才知道是这一层的哪一场普通战斗。" : "") +
+    "打倒前两层的首领会回满生命，并从三张稀有牌里挑一张，还可以免费移除一张牌。越往上，奖励和商店里越容易直接出现升级过的牌。</p>" +
+    (shrine ? "<h3>圣所</h3><p>四选一：移除一张牌、打磨 " + mageShrine.polish + " 颗符石、免费删除 1 颗符石，或者什么都不做。在圣所移除牌每层只有一次。</p>" : "") +
+    "<h3>奇遇</h3><p>" + (facts.events ? "每层" + facts.events : "有的站") + "可以不打仗，改走“奇遇”：随机遇到一件事，每个选项都把代价和好处写明，每件事都可以选“什么都不做”直接走。有的选项会打起来，赢了照常拿战利品。" +
     "同一件事整局只遇到一次。有几件事看的是你身上的数字——生命或金币的十位和个位对调、金币个位是不是 7——所以进去之前的数，值得留意。" +
     "一共 " + Object.keys(mageEvents).length + " 件：" + Object.values(mageEvents).map(event => event.name).join("、") + "。</p>" +
     "<h3>诅咒牌</h3><p>有些奇遇的代价是往牌组里塞一张诅咒牌。诅咒牌不会出现在战利品和商店里，去掉的办法是商店或奇遇里的“移除一张牌”，或者找女巫解咒。" +
     "多数诅咒不能打出，回合结束时还在手里就发作。<b>诅咒牌面上的数字也是游离位</b>：拿符石把它换成 0，这回合就不发作；换大了也照样算数。</p><table>" +
     Object.keys(mageCards).filter(key => mageCards[key].type === "curse").map(key => "<tr><th>" + mageCards[key].name + "</th><td>" +
-      mageCards[key].text.replace(/\{curse\}/g, mageCards[key].n?.curse.replace(/[\[\]]/g, "") ?? "").replace(/<(\w+)>/g, (_, name) => mageCards[key].p[name]) + "</td></tr>").join("") + "</table>" +
+      mageCards[key].text.replace(/\{curse\}/g, mageCards[key].n?.curse.replace(/[\[\]]/g, "") ?? "").replace(/<(\w+)>/g, (_, name) => mageCards[key].p[name]).replace(/\*/g, "") + "</td></tr>").join("") + "</table>" +
     "<h3>遗物</h3><p>遗物整局生效。开局自带一件；打倒精英掉一件；打倒前两层的首领，从三件首领遗物里挑一件；商店里也卖。" +
     "顶栏的圆章就是你的遗物，点一下看效果。</p>" +
     "<p><b>遗物上的数字也能换</b>，但权限要求高：平时是固化位，要先打出稀有能力牌“神器调律”才变成游离位。只换个位，改动只在这场战斗内有效，下一场恢复原数。" +
@@ -1278,7 +1460,7 @@ function mageDeckHtml(action) {
   const carved = [...new Set(run.reserve.map(mageStoneE).filter(Boolean))];
   return '<div class="line-deck">' + cards + "</div>" + (action ? "" : "<h3>符石储备</h3><div class=\"line-element-tray\">" +
     run.reserve.map(stone => '<div class="line-element"><span class="line-element-number">' + mageStoneV(stone) + "</span>" + mageSocket(mageStoneE(stone)) + "</div>").join("") +
-    '</div><p class="mage-socket-note">每个符石右下角是附魔槽，一颗只能刻一种。附魔从商店、精英战和奇遇里来。' +
+    '</div><p class="mage-socket-note">每个符石右下角是附魔槽，一颗只能刻一种。附魔从商店、精英战和奇遇里来。商店还能合成、删除符石，精英奖励可以换成打磨' + (mageShrineOn() ? "，圣所能打磨或删除" : "") + "。储备至少留 " + mageStoneEdit.min + " 颗。" +
     (carved.length ? "</p><p class=\"mage-socket-note\">" + carved.map(key => "<b>" + mageEnchants[key].name + "</b>：" + mageEnchants[key].text).join("<br>") : "现在都是空的。") + "</p>");
 }
 
@@ -1319,16 +1501,106 @@ function mageStoneDialog(key, pending) {
 function mageEventPick() {
   const event = mageGame.event;
   if (event.pick === "enchant") mageStoneDialog(event.charm, { kind: "event" });
+  else if (event.pick === "compose") { mageEdit = { kind: "compose", from: "event", pick: [] }; mageEditDialog(); }
   else mageShowDialog(magePickTitle[event.pick], mageDeckHtml(event.pick));
+}
+
+// ── 符石编辑（v0.37）：合成、删除、打磨。都在弹窗里挑，选好后显示“前 → 后”，确认了才改 ──
+// mageEdit = { kind: "compose" | "trim" | "polish", from: "shop" | "event"（合成、删除从哪来；打磨看 run.polish）, pick: [储备里的位置], op, keep, delta }
+let mageEdit = null;
+const mageStoneFace = (stone, extra = "") => '<span class="line-element"' + extra + '><span class="line-element-number">' + mageStoneV(stone) + "</span>" + mageSocket(mageStoneE(stone)) + "</span>";
+// 商店的合成 / 删除服务按钮：每家各一次；做不了时灰掉并写原因
+function mageStoneService(kind) {
+  const run = mageGame, compose = kind === "compose";
+  const price = compose ? run.composePrice() : run.trimPrice();
+  const why = (compose ? run.composed : run.trimmed) ? "这家店已经" + (compose ? "合成" : "删除") + "过了" :
+    !run.canShrink() ? "储备只剩 " + run.reserve.length + " 颗，不能再少" : run.gold < price ? "金币不够" : "";
+  return mageButton("<strong>" + (compose ? "合成符石" : "删除符石") + "</strong><small>" + (compose ? "两颗合成一颗：＋（和不超过 9）或 －（大减小）。" : "从储备里拿掉一颗符石。") +
+    "</small><small><b>符石服务 · " + price + " 金币" + (why ? " · " + why : "") + "</b></small>", kind + "-menu", why ? "disabled" : "");
+}
+// 打磨还没磨完时，画面上的按钮（精英奖励在用；圣所之类的新入口也可以直接拿去用）
+function magePolishPrompt() {
+  return { options: mageButton("<strong>打磨符石</strong><small>还能磨 " + mageGame.polish.left + " 颗，每颗 ±1~" + mageStoneEdit.polish + "（结果在 0~9），附魔留着。</small>", "polish-menu"),
+    footer: mageButton("不再打磨", "polish-end") };
+}
+// 符石编辑弹窗：按 mageEdit 现画。挑符石、挑做法、看“前 → 后”、确认，每点一下重画一次
+function mageEditDialog() {
+  const run = mageGame, edit = mageEdit;
+  if (!edit) return;
+  if (edit.kind === "polish" && !run.polish) { mageEdit = null; mageUI.dialog.close(); return; }
+  const back = { label: edit.from === "event" ? "稍后再选" : "返回", action: () => { mageEdit = null; mageUI.dialog.close(); } };
+  const done = ok => { if (ok) { mageEdit = null; mageUI.dialog.close(); } mageRender(); };
+  const tray = (usable = () => true) => '<div class="line-element-tray">' + run.reserve.map((stone, index) => mageButton('<span class="line-element-number">' + mageStoneV(stone) + "</span>" +
+    mageSocket(mageStoneE(stone)), "edit-stone", 'data-id="' + index + '" aria-pressed="' + edit.pick.includes(index) + '"' + (usable(index) ? "" : " disabled"), "line-element")).join("") + "</div>";
+  const compare = (before, after, word) => '<div class="mage-compare mage-stone-compare"><figure data-side="old"><figcaption>' + word + '前</figcaption><div class="line-element-tray">' + before +
+    '</div></figure><span class="mage-compare-arrow" aria-hidden="true">→</span><figure data-side="new"><figcaption>' + word + '后</figcaption><div class="line-element-tray">' + after + "</div></figure></div>";
+  const count = run.reserve.length;
+  let body = "", actions = [back];
+  if (edit.kind === "compose") {
+    const shop = edit.from === "shop";
+    body = '<p class="mage-socket-note">挑两颗符石，再选 ＋ 或 －。＋ 的和不能超过 9；－ 是大减小。储备 ' + count + " 颗 → " + (count - 1) + " 颗。</p>" + tray();
+    const [a, b] = edit.pick;
+    if (edit.pick.length === 2) {
+      const [x, y] = [a, b].map(i => mageStoneV(run.reserve[i])), [ea, eb] = [a, b].map(i => mageStoneE(run.reserve[i]));
+      body += '<div class="mage-choices">' + ["add", "sub"].map(op => {
+        const value = run.composeValue(a, b, op);
+        return mageButton("<strong>" + (op === "add" ? x + " ＋ " + y : Math.max(x, y) + " － " + Math.min(x, y)) + "</strong><small>" + (value == null ? "和超过 9，不能用" : "得 " + value) + "</small>",
+          "edit-op", 'data-key="' + op + '" aria-pressed="' + (edit.op === op) + '"' + (value == null ? " disabled" : ""));
+      }).join("") + "</div>";
+      if (ea && eb) body += '<p class="mage-socket-note">两颗都有附魔，只能留一个：</p><div class="mage-choices">' + [a, b].map(i => mageButton(mageEnchantLine(mageStoneE(run.reserve[i])),
+        "edit-keep", 'data-id="' + i + '" aria-pressed="' + (edit.keep === i) + '"')).join("") + "</div>";
+      const value = edit.op ? run.composeValue(a, b, edit.op) : null;
+      if (value != null && (!(ea && eb) || edit.keep != null)) {
+        const e = ea && eb ? mageStoneE(run.reserve[edit.keep]) : ea ?? eb;
+        body += compare(mageStoneFace(run.reserve[a]) + mageStoneFace(run.reserve[b]), mageStoneFace(e ? { v: value, e } : value), "合成");
+        actions = [{ label: "确认合成" + (shop ? " · " + run.composePrice() + " 金币" : ""),
+          action: () => done(shop ? run.buyCompose(a, b, edit.op, edit.keep) : run.eventCompose(a, b, edit.op, edit.keep)) }, back];
+      }
+    }
+    return mageShowDialog("合成符石", body, actions);
+  }
+  if (edit.kind === "trim") {
+    body = '<p class="mage-socket-note">挑一颗符石删掉。储备 ' + count + " 颗 → " + (count - 1) + " 颗（至少留 " + mageStoneEdit.min + " 颗）。</p>" + tray();
+    const at = edit.pick[0];
+    if (at != null) {
+      body += compare(run.reserve.map(mageStoneFace).join(""), run.reserve.filter((_, i) => i !== at).map(mageStoneFace).join(""), "删除");
+      // 圣所的删除不花钱
+      actions = [edit.from === "shrine" ? { label: "确认删除", action: () => done(run.shrineTrim(at)) }
+        : { label: "确认删除 · " + run.trimPrice() + " 金币", action: () => done(run.buyTrim(at)) }, back];
+    }
+    return mageShowDialog("删除符石", body, actions);
+  }
+  // 打磨：磨完一颗接着磨下一颗，磨够了（或点“不再打磨”）才关
+  const at = edit.pick[0], stop = { label: "不再打磨", action: () => { run.endPolish(); mageEdit = null; mageUI.dialog.close(); mageRender(); } };
+  body = '<p class="mage-socket-note">挑一颗符石，±1~' + mageStoneEdit.polish + "（结果在 0~9），附魔留着。这一轮还能磨 " + run.polish.left + " 颗" +
+    (run.polish.done.length ? "，磨过的不能再磨" : "") + "。</p>" + tray(index => run.polishDeltas(index).length > 0);
+  actions = [back, stop];
+  if (at != null) {
+    const stone = run.reserve[at], value = mageStoneV(stone);
+    body += '<div class="mage-choices mage-polish-steps">' + run.polishDeltas(at).map(delta => mageButton("<strong>" + (delta > 0 ? "+" : "−") + Math.abs(delta) + "</strong><small>" +
+      value + " → " + (value + delta) + "</small>", "edit-delta", 'data-id="' + delta + '" aria-pressed="' + (edit.delta === delta) + '"')).join("") + "</div>";
+    if (edit.delta != null) {
+      body += compare(mageStoneFace(stone), mageStoneFace(mageStoneE(stone) ? { v: value + edit.delta, e: mageStoneE(stone) } : value + edit.delta), "打磨");
+      actions = [{ label: "确认打磨", action: () => {
+        if (!run.polishStone(at, edit.delta)) return;
+        if (run.polish) { mageEdit = { kind: "polish", pick: [] }; mageEditDialog(); }
+        else { mageEdit = null; mageUI.dialog.close(); }
+        mageRender();
+      } }, back, stop];
+    }
+  }
+  mageShowDialog("打磨符石", body, actions);
 }
 
 // ── 点击 ──
 function mageClickCard(id) {
   const run = mageGame;
   const state = mageNeedState();
-  if (state && state.want.card && id !== mageSel.card) {
+  // 柴薪（p.atkOpt）手里没有能对调的攻击牌时不用选手牌：点别的牌就是换一张来打
+  const atkNone = state?.want.atk && mageDef(state.card).p.atkOpt && !run.hand.some(other => run.atkFits(state.card, other));
+  if (state && state.want.card && id !== mageSel.card && !atkNone) {
     const other = run.hand.find(item => item.id === id);
-    if (state.want.atk && !(mageDef(other).type === "attack" && other.n.power)) mageNotice = "要选一张有伤害数字的攻击牌。";
+    if (state.want.atk && !run.atkFits(state.card, other)) mageNotice = state.card.key === "kindle" ? "柴薪要选一张伤害数字没被锁死的攻击牌。" : "要选一张有伤害数字的攻击牌。";
     else if (!state.want.atk && !run.cardFits(state.card, other)) mageNotice = { carryup: "进位术要选一张伤害（或护盾）个位是虚线数字、而且还不是整十的牌。",
       tenform: "十全术式要选一张有伤害或护盾数字的牌。", aimcarry: "聚焦要选一张伤害或护盾上有虚线数字的牌。" }[state.card.key] ?? "这张牌选不了。";
     else mageSel.pick = mageSel.pick === id ? null : id;
@@ -1362,6 +1634,7 @@ function mageShowTip(host) {
   return true;
 }
 
+// 商店柜台：鼠标移到货物上、或者用键盘移过去，就在详情栏里显示
 mageUI.route.addEventListener("pointerover", event => {
   if (event.pointerType !== "mouse") return;
   const goods = event.target.closest(".mage-market-goods");
@@ -1394,8 +1667,8 @@ document.addEventListener("click", event => {
   mageNotice = "";
   const state = run.status === "battle" ? mageNeedState() : null;
   switch (action) {
-    case "deck": return mageShowDialog("牌组 · " + run.deck.length + " 张", mageDeckHtml());
     case "audio": return mageSound.toggle(target);
+    case "deck": return mageShowDialog("牌组 · " + run.deck.length + " 张", mageDeckHtml());
     case "rules": return mageShowDialog("零能者 · 规则", mageRulesHtml());
     case "codex": return mageShowDialog("图鉴 / 试牌 · " + Object.keys(mageCards).length + " 张", mageCodexHtml());
     case "codex-up": mageCodexUp = !mageCodexUp; return mageShowDialog("图鉴 / 试牌 · " + Object.keys(mageCards).length + " 张", mageCodexHtml());
@@ -1442,6 +1715,7 @@ document.addEventListener("click", event => {
         break;
       }
       if (state && state.want.tok) {
+        if (mageBigOnly.has(state.card.key) && !mageSel.tok.includes(id) && run.tokens.find(token => token.id === id)?.v <= 9) { mageNotice = "星陨连矢要用一个两位数的符石。"; break; }
         if (mageSel.tok.includes(id)) mageSel.tok = mageSel.tok.filter(item => item !== id);
         else if (mageSel.tok.length < state.want.tok) mageSel.tok.push(id);
         else mageSel.tok = [...mageSel.tok.slice(1), id];
@@ -1495,9 +1769,9 @@ document.addEventListener("click", event => {
         mageSel.ops = mageSel.ops.some(item => item.ref === tile) ? mageSel.ops.filter(item => item.ref !== tile) : [...mageSel.ops, { ref: tile }].slice(-state.want.ops);
       } else if (mageSel.token != null && run.tileOpen(id)) return void mageTrySwap(mageSel.token, "g:" + id);
       else if (!run.powers.atlas) {
-        // 地面默认不能动：没打出星界地图时，点地面数字只给一句说明（空间置换对调过的格子能换符石）
+        // 地面默认不能动：没打出星界地图时，点地面数字只给一句说明（被效果改过数字的格子能换符石）
         mageSel.tile = null;
-        mageNotice = run.tileOpen(id) ? "先点一个符石，再点这格，就能交换。" : "这格地面现在改不了：要先打出“星界地图”，或者用“空间置换”对调它。";
+        mageNotice = run.tileOpen(id) ? "先点一个符石，再点这格，就能交换。" : "这格地面现在改不了：要先打出“星界地图”，或者用空间置换、地震术改动它。";
       } else {
         mageSel.token = null;
         if (mageSel.tile === id) mageSel.tile = null;
@@ -1545,7 +1819,24 @@ document.addEventListener("click", event => {
     case "upgrade": return mageUpgradeDialog(id);
     case "remove-menu":
       return mageShowDialog("选一张牌移除 · " + run.removePrice() + " 金币", mageDeckHtml("remove"));
-    case "remove": if (run.status === "event" ? run.eventPick(id) : run.removeCard(id)) mageUI.dialog.close(); break;
+    case "remove": {
+      // 移除一张牌：奇遇、圣所、首领奖励（v0.37）、商店（付钱）
+      const done = run.status === "event" ? run.eventPick(id) : run.status === "shrine" ? run.shrineRemove(id) : run.status === "reward" ? run.cutCard(id) : run.removeCard(id);
+      if (done) mageUI.dialog.close();
+      break;
+    }
+    // 首领奖励的移除、圣所（v0.37）
+    case "cut-menu": case "shrine-remove-menu":
+      return mageShowDialog("选一张牌移除", mageDeckHtml("remove"));
+    case "cut-skip": run.skipCut(); break;
+    case "shrine-polish":
+      if (!run.shrinePolish()) break;
+      mageRender();
+      mageEdit = { kind: "polish", pick: [] };
+      return mageEditDialog();
+    case "shrine-trim-menu":
+      mageEdit = { kind: "trim", from: "shrine", pick: [] };
+      return mageEditDialog();
     case "copy": if (run.eventPick(id)) mageUI.dialog.close(); break;
     case "event":
       // 可能打起来的选项，走和"进入下一站"一样的流程
@@ -1568,6 +1859,27 @@ document.addEventListener("click", event => {
       if (done) { mageSound.cue("gain"); magePendingCharm = null; mageUI.dialog.close(); }
       break;
     }
+    // 符石编辑（v0.37）：商店的合成 / 删除，精英奖励的打磨
+    case "compose-menu": case "trim-menu":
+      mageEdit = { kind: action === "compose-menu" ? "compose" : "trim", from: "shop", pick: [] };
+      return mageEditDialog();
+    case "gift-polish":
+      if (!run.giftPolish()) break;
+      mageRender();
+      mageEdit = { kind: "polish", pick: [] };
+      return mageEditDialog();
+    case "polish-menu":
+      mageEdit = { kind: "polish", pick: [] };
+      return mageEditDialog();
+    case "polish-end": run.endPolish(); mageEdit = null; break;
+    case "edit-stone":
+      if (!mageEdit) break;
+      mageEdit.pick = mageEdit.pick.includes(id) ? mageEdit.pick.filter(index => index !== id) : mageEdit.kind === "compose" ? [...mageEdit.pick, id].slice(-2) : [id];
+      mageEdit.op = mageEdit.keep = mageEdit.delta = null;
+      return mageEditDialog();
+    case "edit-op": if (mageEdit) mageEdit.op = key; return mageEditDialog();
+    case "edit-keep": if (mageEdit) mageEdit.keep = id; return mageEditDialog();
+    case "edit-delta": if (mageEdit) mageEdit.delta = id; return mageEditDialog();
   }
   mageRender();
 });

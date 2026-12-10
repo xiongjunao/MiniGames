@@ -19,13 +19,13 @@ const mageCards = {
   fog: { name: "杂念", type: "curse", rarity: "curse", cost: "0", unplayable: true,
     text: "不能打出。" },
   brand: { name: "灼痕", type: "curse", rarity: "curse", cost: "0", unplayable: true, hex: "burn", n: { curse: "[4]" },
-    text: "不能打出。回合结束时如果还在手里，你失去 {curse} 点生命。" },
+    text: "不能打出。回合结束时在手里：失去 {curse} 点生命。" },
   debt: { name: "魔鬼的借据", type: "curse", rarity: "curse", cost: "0", unplayable: true, hex: "debt", n: { curse: "[2]" },
-    text: "不能打出。回合结束时如果还在手里，你失去 {curse} 枚金币。" },
+    text: "不能打出。回合结束时在手里：失去 {curse} 枚金币。" },
   moth: { name: "蛀蚀", type: "curse", rarity: "curse", cost: "0", unplayable: true, hex: "moth", n: { curse: "[1]" },
-    text: "不能打出。回合结束时如果还在手里，你失去最大的 {curse} 个符石。" },
+    text: "不能打出。回合结束时在手里：失去最大的 {curse} 个符石。" },
   shackle: { name: "枷锁", type: "curse", rarity: "curse", cost: "[2]", hex: "drain", exhaust: true, p: { drain: 1 },
-    text: "打出：没有效果，这场战斗内移除这张牌。回合结束时如果还在手里，下回合少 <drain> 点法力。" },
+    text: "打出无效果，*消耗*。回合结束时在手里：下回合法力 −<drain>。" },
 
   /* 牌面数字的写法：[4] 游离位（虚线，随便换）；(2) 固化位（实线，要先解锁：溶解术 / 解除束缚）；
      两位数里不带括号的十位是铭刻位（永远换不了）；单独一位不带括号的也是固化位。
@@ -42,14 +42,14 @@ const mageCards = {
      开放的地面……打出的这张牌自己除外）。need 里有几个 tok 就选几个数。得数“放回原位”：能编辑的数字每个拿一位（两个都是能编辑的数字时，
      不够两位就在前面补 0），多出来的变成符石；拿去算的符石用掉了。谁放哪由玩家在弹窗里选（见 mage-combat.js 的 glyphOptions）。 */
   plus: { name: "魔力运转：附加", sym: "＋", type: "glyph", rarity: "basic", sys: "运", cost: "0", need: ["tok", "tok"], p: { op: "add", draw: 1, block: 0, aim: true },
-    text: "两个数相加，得数*放回原位*（3 ＋ 4 → 7，4 ＋ 6 → 1、0）。抽 <draw> 张法术牌。",
-    up: { p: { block: 3 }, text: "两个数相加，得数*放回原位*（3 ＋ 4 → 7，4 ＋ 6 → 1、0）。抽 <draw> 张法术牌，获得 <block> 点护盾。" } },
+    text: "两个数相加，得数*放回原位*。抽 <draw> 张法术牌。",
+    up: { p: { block: 3 }, text: "两个数相加，得数*放回原位*。抽 <draw> 张法术牌。获得 <block> 点护盾。" } },
   minus: { name: "魔力运转：削减", sym: "－", type: "glyph", rarity: "basic", sys: "运", cost: "0", need: ["tok", "tok"], p: { op: "sub", draw: 1, block: 0, aim: true },
-    text: "两个数相减，差*放回原位*（8 － 5 → 3，5 － 5 → 0）。抽 <draw> 张法术牌。",
-    up: { p: { block: 3 }, text: "两个数相减，差*放回原位*（8 － 5 → 3，5 － 5 → 0）。抽 <draw> 张法术牌，获得 <block> 点护盾。" } },
+    text: "两个数相减，差*放回原位*。抽 <draw> 张法术牌。",
+    up: { p: { block: 3 }, text: "两个数相减，差*放回原位*。抽 <draw> 张法术牌。获得 <block> 点护盾。" } },
   steal: { name: "法术窃取", type: "attack", rarity: "basic", sys: "运", cost: "[1]", n: { power: "[4]" }, need: ["foe"],
-    text: "选一名敌人：对它造成 {power} 点伤害，并创造一个等于它攻击个位的符石（它不攻击就是 0）。",
-    up: { p: { draw: 1 }, text: "选一名敌人：对它造成 {power} 点伤害，并创造一个等于它攻击个位的符石（它不攻击就是 0）。抽 <draw> 张法术牌。" } },
+    text: "选一名敌人：造成 {power} 点伤害，创造等于它攻击个位的符石（不攻击为 0）。",
+    up: { p: { draw: 1 }, text: "选一名敌人：造成 {power} 点伤害，创造等于它攻击个位的符石（不攻击为 0）。抽 <draw> 张法术牌。" } },
 
   // ── 普通 ──
   echo: { off: true, name: "回响射线", type: "attack", rarity: "common", neutral: true, art: "echo", cost: "[2]", n: { from: "[2]", to: "[4]", hits: "2", power: "[5]" },
@@ -67,9 +67,9 @@ const mageCards = {
     text: "对最近的敌人造成 {hits} 次伤害，每次 {power} 点。", up: { n: { hits: "[3]" } } },
   // 陨石术（v0.35）：落点的每一位都是一个落点，[3][4][5] = 落在 3、4、5 三种地面数字上
   meteor: { name: "陨石术", type: "attack", rarity: "common", neutral: true, cost: "[2]", n: { target: "[3][4][5]", power: "(2)[4]" },
-    text: "对落点 {target} 上的敌人各造成 {power} 点伤害（每一位都是一个落点）。", up: { n: { target: "[2][3][4][5][6]" } } },
+    text: "对*落点* {target} 上的敌人各造成 {power} 点伤害。", up: { n: { target: "[2][3][4][5][6]" } } },
   condense: { name: "魔力结晶", type: "attack", rarity: "common", sys: "运", cost: "0", n: { power: "[3]" }, p: { tokens: 1 },
-    text: "对最近的敌人造成 {power} 点伤害。创造 <tokens> 个随机符石（1~9）。", up: { p: { tokens: 2 } } },
+    text: "对最近的敌人造成 {power} 点伤害。创造 <tokens> 个随机符石。", up: { p: { tokens: 2 } } },
   bolt: { name: "奥术箭", type: "attack", rarity: "common", sys: "运", cost: "0", need: ["tok"], n: { mult: "2" },
     text: "用掉 1 个符石：对最近的敌人造成它 {mult} 倍的伤害。", up: { n: { mult: "[2]" } } },
   ripple: { name: "涟漪屏障", type: "skill", rarity: "common", sys: "新", cost: "[2]", n: { block: "1[4]" }, p: { bonus: 6, fdraw: 0 }, fresh: true,
@@ -82,47 +82,48 @@ const mageCards = {
   siphon: { name: "法力汲取", type: "skill", rarity: "common", sys: "运", cost: "[1]", p: { tokens: 2, draw: 1 },
     text: "摸取 <tokens> 个符石。抽 <draw> 张法术牌。", up: { cost: "0" } },
   shift: { name: "空间置换", type: "skill", rarity: "common", neutral: true, cost: "0", need: ["tile", "tile"], p: { draw: 1, block: 0 },
-    text: "对调两个地面数字，不消耗奥能，这两格这场战斗里可以编辑。抽 <draw> 张法术牌。",
-    up: { p: { block: 4 }, text: "对调两个地面数字，不消耗奥能，这两格这场战斗里可以编辑。抽 <draw> 张法术牌，获得 <block> 点护盾。" } },
+    text: "对调两个地面数字，不耗奥能，这两格*本场**能编辑*。抽 <draw> 张法术牌。",
+    up: { p: { block: 4 }, text: "对调两个地面数字，不耗奥能，这两格*本场**能编辑*。抽 <draw> 张法术牌。获得 <block> 点护盾。" } },
   /* 算式分三档（v0.21）：普通 ＋－（初始牌，也会出现在普通牌奖励里）；罕见 × ÷ ＝ 补；稀有 方 Σ。（余、± 做过又删了：太费脑子）
      × 从普通挪到了罕见，位置留在这里是为了不打乱牌的顺序。 */
   // v0.35：× 升成稀有。升级（free）：得数可以整个放进一个位置，另一个位置变成 0
   times: { name: "魔力运转：倍增", sym: "×", type: "glyph", rarity: "rare", sys: "运", cost: "0", need: ["tok", "tok"], p: { op: "mul", draw: 0, aim: true, free: 0 },
-    text: "两个数相乘，得数*放回原位*（2 × 3 → 6，7 × 8 → 5、6）。",
-    up: { p: { free: 1 }, text: "两个数相乘，得数*放回原位*；也可以整个放进其中一个位置，另一个变成 0（7 × 8 → 56、0）。" } },
+    text: "两个数相乘，得数*放回原位*。",
+    up: { p: { free: 1 }, text: "两个数相乘，得数*放回原位*。也可整个放进一处，另一处变 0（7 × 8 → 56、0）。" } },
   unink: { name: "溶解术", type: "skill", rarity: "common", sys: "权", cost: "0", need: ["card"], p: { draw: 0 },
-    text: "选一张手牌：本回合*解锁*它上面所有的数字。",
-    up: { p: { draw: 1 }, text: "选一张手牌：本回合*解锁*它上面所有的数字。抽 <draw> 张法术牌。" } },
+    text: "选一张手牌：本回合*解锁*它的所有数字。",
+    up: { p: { draw: 1 }, text: "选一张手牌：本回合*解锁*它的所有数字。抽 <draw> 张法术牌。" } },
   peek: { name: "洞察弱点", type: "skill", rarity: "common", sys: "权", cost: "[1]", n: { power: "[4]" }, need: ["foe"], p: { stay: 0 },
-    text: "选一名敌人：本回合*解锁*它生命的一位。对它造成 {power} 点伤害。",
-    up: { p: { stay: 1 }, text: "选一名敌人：本场战斗*解锁*它生命的一位。对它造成 {power} 点伤害。" } },
+    text: "选一名敌人：本回合*解锁*它生命的一位。造成 {power} 点伤害。",
+    up: { p: { stay: 1 }, text: "选一名敌人：*本场**解锁*它生命的一位。造成 {power} 点伤害。" } },
   // 识破招式（v0.35）：所有敌人，解锁意图“最近的一位”（解锁规则本来就是这样：个位已经能换，就轮到十位）
   pry: { name: "识破招式", type: "skill", rarity: "common", sys: "权", cost: "[1]", n: { block: "[4]" }, p: { lv: 1 },
     text: "本回合*解锁*所有敌人意图的一位。获得 {block} 点护盾。",
     up: { p: { lv: 2 }, text: "本回合*解锁*所有敌人意图的两位。获得 {block} 点护盾。" } },
-  volley: { name: "魔箭齐射", type: "attack", rarity: "common", sys: "运", cost: "[1]", n: { power: "[3]" }, p: { base: 1, two: 0 },
-    text: "对最近的敌人造成 {power} 点伤害。本回合你每打出过一张魔力运转，多造成一次。",
-    up: { p: { two: 1 }, text: "对最近的敌人造成 {power} 点伤害。本回合和上回合你每打出过一张魔力运转，多造成一次。" } },
+  // v0.37：由运转之矢（glypharrow）顶替，停用（数据留着，旧存档里的还能用）
+  volley: { off: true, name: "魔箭齐射", type: "attack", rarity: "common", sys: "运", cost: "[1]", n: { power: "[3]" }, p: { base: 1, two: 0 },
+    text: "对最近的敌人造成 {power} 点伤害。本回合每打出过一张魔力运转，多打一次。",
+    up: { p: { two: 1 }, text: "对最近的敌人造成 {power} 点伤害。本回合和上回合每打出过一张魔力运转，多打一次。" } },
   afterglow: { name: "余辉结界", type: "skill", rarity: "common", sys: "运", cost: "[1]", n: { block: "[4]" }, p: { glyphs: 1 },
-    text: "获得 {block} 点护盾。从抽牌堆抽 <glyphs> 张魔力运转，它这场战斗里*保留*。",
-    up: { p: { glyphs: 2 }, text: "获得 {block} 点护盾。从抽牌堆抽 <glyphs> 张魔力运转，它们这场战斗里*保留*。" } },
+    text: "获得 {block} 点护盾。从抽牌堆抽 <glyphs> 张魔力运转，*本场**保留*。",
+    up: { p: { glyphs: 2 } } },
 
   // ── 罕见 ──
   recite: { name: "重复施法", type: "attack", rarity: "uncommon", sys: "新", cost: "[2]", n: { from: "[2]", to: "[4]", power: "1[2]" }, fresh: true, freshOnce: true,
-    text: "{from}~{to} 沿途每个敌人受到 {power} 点伤害。*新数*：这张牌本回合多结算一次。",
+    text: "{from}~{to} 沿途每个敌人受到 {power} 点伤害。*新数*：本回合多结算一次。",
     // v0.32：新数统一成“同一张牌每回合一次”，原来的升级（不限次数）换成费用 −1
     up: { cost: "[1]" } },
   // 魔刃淬炼（v0.35）：涨的伤害记在牌组里的这张牌上（deck 里的 gain），整局都在
   hone: { name: "魔刃淬炼", type: "attack", rarity: "uncommon", sys: "新", cost: "[1]", n: { power: "[6]" }, p: { bonus: 1 }, fresh: true,
-    text: "对最近的敌人造成 {power} 点伤害。*新数*：这张牌的伤害这局游戏永久 +<bonus>。",
-    up: { retain: true, text: "*保留*。对最近的敌人造成 {power} 点伤害。*新数*：这张牌的伤害这局游戏永久 +<bonus>。" } },
+    text: "对最近的敌人造成 {power} 点伤害。*新数*：这张牌整局伤害 +<bonus>。",
+    up: { retain: true, text: "*保留*。对最近的敌人造成 {power} 点伤害。*新数*：这张牌整局伤害 +<bonus>。" } },
   ley: { name: "地脉爆发", type: "attack", rarity: "uncommon", neutral: true, cost: "2", p: { mult: 2, plus: 0 },
-    text: "所有敌人各受到“脚下地面数字 ×<mult>”点伤害。", up: { p: { mult: 3 } } },
+    text: "每个敌人受到脚下地面数字 ×<mult> 的伤害。", up: { p: { mult: 3 } } },
   split: { name: "分裂咒", type: "skill", rarity: "uncommon", sys: "运", cost: "1", need: ["tok", "atk"], p: { cap: 5 },
-    text: "用掉 1 个符石 n（最多按 <cap> 算），选一张手里的攻击牌：它多造成 n 次伤害。它的所有数字这场战斗不能再改。", up: { cost: "0" } },
+    text: "用掉 1 个符石 n（至多 <cap>）：一张攻击手牌*本场*多打 n 次，数字锁死。", up: { cost: "0" } },
   spark: { name: "灵感迸发", type: "skill", rarity: "uncommon", neutral: true, cost: "0", n: { refill: "1" }, p: { draw: 1 }, exhaust: true,
-    text: "恢复 {refill} 点奥能，不超过上限。抽 <draw> 张法术牌。*消耗*。",
-    up: { retain: true, text: "*保留*。恢复 {refill} 点奥能，不超过上限。抽 <draw> 张法术牌。*消耗*。" } },
+    text: "恢复 {refill} 点奥能（不超上限）。抽 <draw> 张法术牌。*消耗*。",
+    up: { retain: true, text: "*保留*。恢复 {refill} 点奥能（不超上限）。抽 <draw> 张法术牌。*消耗*。" } },
   backflow: { name: "法力回流", type: "skill", rarity: "uncommon", sys: "新", cost: "[2]", n: { block: "1[0]" }, p: { fdraw: 0 }, fresh: true, freshOnce: true,
     text: "获得 {block} 点护盾。*新数*：恢复 1 点奥能。",
     up: { p: { fdraw: 1 }, text: "获得 {block} 点护盾。*新数*：恢复 1 点奥能并抽 <fdraw> 张法术牌。" } },
@@ -130,23 +131,24 @@ const mageCards = {
   reality: { off: true, name: "现实修正", type: "skill", rarity: "uncommon", sys: "权", cost: "[1]", need: ["stat"], exhaust: true,
     text: "指定你的生命或金币：本回合*解锁*它的一位。*消耗*。", up: { cost: "0" } },
   quake: { name: "地震术", type: "attack", rarity: "uncommon", neutral: true, cost: "1", p: { plus: 0 }, blind: true,
-    text: "打乱 1~9 的地面数字。然后所有敌人各受到等于脚下地面数字的伤害。",
-    up: { p: { draw: 1 }, text: "打乱 1~9 的地面数字。然后所有敌人各受到等于脚下地面数字的伤害。抽 <draw> 张法术牌。" } },
+    // v0.37：打乱的地面格本场都能编辑（用户：地面数字被修改了，就可以被编辑了）
+    text: "打乱地面，*本场**能编辑*。敌人各受脚下数字的伤害。",
+    up: { p: { draw: 1 }, text: "打乱地面，*本场**能编辑*。敌人各受脚下数字的伤害。抽 <draw> 张法术牌。" } },
   raze: { name: "归零斩", type: "attack", rarity: "uncommon", sys: "权", cost: "[1]", n: { power: "[5]" }, p: { guard: 0 },
-    text: "对最近的敌人造成 {power} 点伤害，然后把它生命的个位抹成 0。生命个位是铭刻位的敌人抹不掉。",
-    up: { p: { guard: 1 }, text: "对最近的敌人造成 {power} 点伤害，然后把它生命的个位抹成 0，抹掉多少你就获得多少护盾。生命个位是铭刻位的敌人抹不掉。" } },
+    text: "对最近的敌人造成 {power} 点伤害，再把它生命个位抹成 0（*铭刻*无效）。",
+    up: { p: { guard: 1 }, text: "对最近的敌人造成 {power} 点伤害，再把它生命个位抹成 0（*铭刻*无效），抹掉多少得多少护盾。" } },
   // 分流（v0.35 第 2 版）：1 费，升级 0 费，都消耗（用户：拿敌人意图当被除数太强）
   divide: { name: "魔力运转：分流", sym: "÷", type: "glyph", rarity: "uncommon", sys: "运", cost: "1", need: ["tok", "tok"], p: { op: "div", draw: 1 }, exhaust: true,
-    text: "把第一个数尽量平均地分成几份，份数是第二个数（8 ÷ 3 → 3、3、2），*放回原位*。抽 <draw> 张法术牌。*消耗*。",
+    text: "两个数相除，平分*放回原位*（8 ÷ 3 → 3、3、2）。抽 <draw> 张法术牌。*消耗*。",
     up: { cost: "0" } },
   equal: { name: "魔力运转：复刻", sym: "＝", type: "glyph", rarity: "uncommon", sys: "运", cost: "0", need: ["tok"], p: { op: "eq", draw: 0 },
-    text: "复制一个数（符石或任意能编辑的数字），复制品是一个新的符石。",
-    up: { p: { draw: 1 }, text: "复制一个数（符石或任意能编辑的数字），复制品是一个新的符石。抽 <draw> 张法术牌。" } },
+    text: "复制一个符石或*能编辑*的数字，复制品是新符石。",
+    up: { p: { draw: 1 }, text: "复制一个符石或*能编辑*的数字，复制品是新符石。抽 <draw> 张法术牌。" } },
   comp: { name: "魔力运转：补全", sym: "补", type: "glyph", rarity: "rare", sys: "运", cost: "0", need: ["tok"], p: { op: "comp", draw: 1, block: 0 },
-    text: "把一个数变成“10 减它”（3 → 7），*放回原位*。抽 <draw> 张法术牌。",
-    up: { p: { block: 3 }, text: "把一个数变成“10 减它”（3 → 7），*放回原位*。抽 <draw> 张法术牌，获得 <block> 点护盾。" } },
+    text: "把一个数变成 10 减它，*放回原位*。抽 <draw> 张法术牌。",
+    up: { p: { block: 3 }, text: "把一个数变成 10 减它，*放回原位*。抽 <draw> 张法术牌。获得 <block> 点护盾。" } },
   usurp: { name: "支配意志", type: "power", rarity: "uncommon", sys: "权", cost: "2",
-    text: "*解锁*所有敌人意图的一位。每回合第一次替换敌人的意图时，获得 1 点奥能。", up: { cost: "1" } },
+    text: "*解锁*所有敌人意图的一位。每回合首次*替换*意图时，获得 1 点奥能。", up: { cost: "1" } },
   ledger: { name: "命运之书", type: "power", rarity: "uncommon", sys: "权", cost: "1",
     text: "*解锁*所有敌人生命的一位。", up: { innate: true, text: "*固有*。*解锁*所有敌人生命的一位。" } },
   // 奥术源泉（v0.31）：法力和奥能的当前值本来不能动，打出它才变成可以换、可以拿去算的数字——和星界地图开放地面是一回事。
@@ -156,27 +158,27 @@ const mageCards = {
     up: { p: { free: 1 }, text: "你可以用符石交换法力和奥能的当前值（只收一位数），每回合第一次不消耗奥能。魔力运转也可以拿它们来算。" } },
   // 地面默认不能动（v0.32）：星界地图升成稀有，打出后才能拿符石换地面数字、对调两个地面数字
   atlas: { name: "星界地图", type: "power", rarity: "rare", sys: "权", cost: "1", p: { free: 0 },
-    text: "你可以用符石交换地面数字，也可以花 1 点奥能对调两个地面数字。地面可以出现相同的数字，落点和起止点对所有同号格生效。",
-    up: { p: { free: 1 }, text: "你可以用符石交换地面数字（每回合第一次不消耗奥能），也可以花 1 点奥能对调两个地面数字。地面可以出现相同的数字。" } },
+    text: "可以用符石*替换*地面数字，或花 1 点奥能对调两格。",
+    up: { p: { free: 1 }, text: "可以用符石*替换*地面数字（每回合首次不耗奥能），或花 1 点奥能对调两格。" } },
   spring: { name: "魔力之泉", type: "power", rarity: "uncommon", sys: "运", cost: "1",
-    text: "每回合开始时创造 1 个随机符石（1~9）。", up: { innate: true, text: "*固有*。每回合开始时创造 1 个随机符石（1~9）。" } },
+    text: "每回合开始时创造 1 个随机符石。", up: { innate: true, text: "*固有*。每回合开始时创造 1 个随机符石。" } },
   // 不灭余烬（v0.35）：改成看奥能，中立
   ember: { name: "不灭余烬", type: "power", rarity: "uncommon", neutral: true, cost: "1", p: { v: 3 },
     text: "每当你花掉 1 点奥能，对最近的敌人造成 <v> 点伤害。",
     up: { innate: true, text: "*固有*。每当你花掉 1 点奥能，对最近的敌人造成 <v> 点伤害。" } },
   inkwall: { name: "符文壁垒", type: "power", rarity: "uncommon", sys: "新", cost: "1", p: { v: 2 },
-    text: "每当你替换一个数字，获得 <v> 点护盾。", up: { innate: true, text: "*固有*。每当你替换一个数字，获得 <v> 点护盾。" } },
+    text: "每当你*替换*，获得 <v> 点护盾。", up: { innate: true, text: "*固有*。每当你*替换*，获得 <v> 点护盾。" } },
   // 魔术技巧（v0.35，原来的魔术戏法）：把符石换到敌人身上时，顺手打一名随机敌人
   deft: { name: "魔术技巧", type: "power", rarity: "uncommon", sys: "新", cost: "2",
-    text: "每当你把符石换到敌人身上，对一名随机敌人造成等于这个符石的伤害。", up: { cost: "1" } },
+    text: "每当你把符石换到敌人身上，对随机敌人造成等于它的伤害。", up: { cost: "1" } },
   /* 两位数的符石（熔铸 / 符文拼接 / 进位法则 / 矮人熔炉 / 粘性）：占 2 格符石栏；只能换进手牌上的数字（那个数多出一位，最多三位），
      或者被“用掉符石”的牌整个用掉；不能再参加魔力运转。 */
   meld: { off: true, name: "熔铸", type: "skill", rarity: "uncommon", sys: "运", cost: "1", need: ["tok", "tok"],
     text: "选两个一位数的符石：把它们加起来，合成一个符石（最高 18）。得数达到 10 就是*两位数*的符石。", up: { cost: "0" } },
   tenlaw: { name: "十之法则", type: "power", rarity: "uncommon", sys: "运", cost: "1",
-    text: "每回合第一次*零能爆发* 时，获得 1 点法力。", up: { cost: "0" } },
+    text: "每回合首次*零能爆发*时，获得 1 点法力。", up: { cost: "0" } },
   resonate: { name: "魔力共鸣", type: "skill", rarity: "uncommon", sys: "新", cost: "1", n: { add: "[2]" }, exhaust: true,
-    text: "你手牌里每张牌的伤害和护盾数字 +{add}，到回合结束。这算作一次替换，会触发*新数*。*消耗*。", up: { cost: "0" } },
+    text: "本回合所有手牌的伤害和护盾 +{add}，触发*新数*。*消耗*。", up: { cost: "0" } },
 
   // ── 稀有 ──
   finale: { name: "终焉一击", type: "attack", rarity: "rare", sys: "运", costTens: "power", n: { power: "[1][0]" },
@@ -187,59 +189,59 @@ const mageCards = {
     up: { exhaust: false, text: "获得 {block} 点护盾。费用等于护盾的十位。" } },
   // 魔力灌注（v0.35）：need "dig" = 一个能编辑的数字（不能选符石）。两个数字对调，算替换，不花奥能
   infuse: { name: "魔力灌注", type: "skill", rarity: "rare", sys: "运", cost: "1", need: ["dig", "dig"],
-    text: "选两个能编辑的数字，对调它们（比如手牌上的数字和敌人生命的数字）。不消耗奥能，算作替换。", up: { cost: "0" } },
+    text: "对调两个*能编辑*的数字，不耗奥能，算作*替换*。", up: { cost: "0" } },
   allin: { name: "魔力倾泻", type: "attack", rarity: "rare", sys: "运", cost: "2", exhaust: true,
-    text: "用掉所有符石：每用掉一个，对所有敌人造成等于它的伤害。然后敌人身上每个能编辑的数字都给你复制成一个符石。*消耗*。", up: { cost: "1" } },
+    text: "用掉所有符石，每个对所有敌人造成等量伤害。敌人的*能编辑*数字各复制成符石。*消耗*。", up: { cost: "1" } },
   skyfall: { name: "流星雨", type: "attack", rarity: "rare", sys: "新", cost: "3", n: { power: "3[0]" }, fresh: true, p: { cut: 1 },
-    text: "对最近的敌人造成 {power} 点伤害。*新数*：改为对所有敌人造成伤害。每打出一次，这场战斗里费用 −1。", up: { n: { power: "[3][0]" } } },
+    text: "对最近的敌人造成 {power} 点伤害。*新数*：改为所有敌人。打出后*本场*费用 −1。", up: { n: { power: "[3][0]" } } },
   decimal: { name: "缩小术", type: "skill", rarity: "rare", neutral: true, cost: "2", exhaust: true,
-    text: "本回合所有敌人的攻击 ÷10（向下取整）。攻击是铭刻位的敌人不受影响。*消耗*。", up: { cost: "1" } },
+    text: "本回合所有敌人的攻击 ÷10（向下取整）。*消耗*。", up: { cost: "1" } },
   invert: { name: "逆转术", type: "skill", rarity: "rare", sys: "权", cost: "2", need: ["foe"], exhaust: true,
-    text: "选一名敌人：对调它生命的十位和个位。生命是铭刻位的敌人无效。*消耗*。", up: { cost: "1" } },
+    text: "选一名敌人：对调它生命的十位和个位（*铭刻*无效）。*消耗*。", up: { cost: "1" } },
   mold: { off: true, name: "重塑生命", type: "skill", rarity: "rare", sys: "权", cost: "1", exhaust: true,
     text: "本回合*解锁*你生命上限的一位。*消耗*。",
     up: { retain: true, text: "*保留*。本回合*解锁*你生命上限的一位。*消耗*。" } },
   // 现实编辑（v0.35）：重塑生命 + 现实修正合成一张能力。打出时选一项，这场战斗里都解锁着
   realedit: { name: "现实编辑", type: "power", rarity: "rare", sys: "权", cost: "2", need: ["stat"], p: { lv: 1 },
-    text: "选你的生命、生命上限或金币：这场战斗里*解锁*它的一位。",
-    up: { p: { lv: 2 }, text: "选你的生命、生命上限或金币：这场战斗里*解锁*它的两位。" } },
+    text: "选你的生命、生命上限或金币：*本场**解锁*它的一位。",
+    up: { p: { lv: 2 }, text: "选你的生命、生命上限或金币：*本场**解锁*它的两位。" } },
   // 解除束缚（v0.35）：need "lock" = 选一个还有锁着的位的数（手牌上的数、敌人的意图或生命、你的属性），这场战斗里解锁它的一位
   unbound: { name: "解除束缚", type: "skill", rarity: "rare", sys: "权", cost: "2", need: ["lock"], exhaust: true,
-    text: "选一个数：这场战斗里*解锁*它的一位。*消耗*。", up: { exhaust: false, text: "选一个数：这场战斗里*解锁*它的一位。" } },
+    text: "选一个数：*本场**解锁*它的一位。*消耗*。", up: { exhaust: false, text: "选一个数：*本场**解锁*它的一位。" } },
   artifice: { name: "神器调律", type: "power", rarity: "rare", sys: "权", cost: "2",
-    text: "你的遗物上的数字视为游离位，可以替换。改动只在这场战斗内有效。", up: { cost: "1" } },
+    text: "你可以*替换*遗物上的数字，改动只管*本场*。", up: { cost: "1" } },
   sea: { name: "魔力之海", type: "power", rarity: "rare", neutral: true, cost: "2", p: { v: 1 },
     text: "奥能上限 +<v>。", up: { p: { v: 2 } } },
   reprise: { name: "法术回响", type: "power", rarity: "rare", sys: "新", cost: "2",
     text: "你的*新数*效果额外触发一次。", up: { cost: "1" } },
   mastery: { name: "运转精通", type: "power", rarity: "rare", sys: "运", cost: "2",
-    text: "每当你打出魔力运转，抽 1 张法术牌并获得 2 点护盾。", up: { cost: "1" } },
+    text: "每打出一张魔力运转，抽 1 张法术牌，获得 2 点护盾。", up: { cost: "1" } },
   // v0.35：激化降到罕见
   square: { name: "魔力运转：激化", sym: "方", type: "glyph", rarity: "uncommon", sys: "运", cost: "0", need: ["tok"], p: { op: "sq", draw: 0 },
-    text: "一个数自己乘自己，得数的十位和个位*放回原位*（7 → 4、9）。",
-    up: { p: { draw: 1 }, text: "一个数自己乘自己，得数的十位和个位*放回原位*（7 → 4、9）。抽 <draw> 张法术牌。" } },
+    text: "一个数自己乘自己，得数*放回原位*。",
+    up: { p: { draw: 1 }, text: "一个数自己乘自己，得数*放回原位*。抽 <draw> 张法术牌。" } },
   sum: { name: "魔力运转：汇聚", sym: "Σ", type: "glyph", rarity: "rare", sys: "运", cost: "[1]", exhaust: true, p: { op: "sum", draw: 0 },
-    text: "把你所有一位数的符石加成一个符石。*消耗*。", up: { exhaust: false, text: "把你所有一位数的符石加成一个符石。" } },
+    text: "所有一位数符石加成一个符石。*消耗*。", up: { exhaust: false, text: "所有一位数符石加成一个符石。" } },
   splice: { name: "符文拼接", type: "skill", rarity: "rare", sys: "运", cost: "1", need: ["tok", "tok"], exhaust: true,
-    text: "选两个一位数的符石，先选的做十位：拼成一个*两位数*的符石（最高 99）。*消耗*。", up: { cost: "0" } },
+    text: "两个符石拼成一个*两位数*符石，先选的做十位。*消耗*。", up: { cost: "0" } },
   carry: { name: "进位法则", type: "power", rarity: "rare", sys: "运", cost: "3",
-    text: "你的倍增和激化，得数不再拆开，合成一个*两位数*的符石（7 × 8 → 56）。",
-    up: { innate: true, text: "*固有*。你的倍增和激化，得数不再拆开，合成一个*两位数*的符石（7 × 8 → 56）。" } },
+    text: "你的倍增和激化，得数改为合成一个*两位数*符石。",
+    up: { innate: true, text: "*固有*。你的倍增和激化，得数改为合成一个*两位数*符石。" } },
   // 能量转换（v0.35）：改成能力，花掉的法力和奥能每攒够 3 点换 1 点对面的
   convert: { name: "能量转换", type: "power", rarity: "rare", neutral: true, cost: "1",
-    text: "你每花掉 3 点奥能，获得 1 点法力；每花掉 3 点法力，获得 1 点奥能。", up: { cost: "0" } },
+    text: "每花 3 点奥能，获得 1 点法力；每花 3 点法力，获得 1 点奥能。", up: { cost: "0" } },
   /* 咏唱（v0.28）：牌和牌之间的配合，看的是“这回合打出牌的先后和种类”。v0.35 起算中立牌，不再是一个体系 */
   overture: { name: "序章", type: "skill", rarity: "common", neutral: true, cost: "0", p: { draw: 0 },
-    text: "你这回合打出的下一张攻击牌或技能牌，打出后回到手里。",
-    up: { p: { draw: 1 }, text: "你这回合打出的下一张攻击牌或技能牌，打出后回到手里。抽 <draw> 张法术牌。" } },
+    text: "本回合下一张攻击或技能牌打出后回到手里。",
+    up: { p: { draw: 1 }, text: "本回合下一张攻击或技能牌打出后回到手里。抽 <draw> 张法术牌。" } },
   twincast: { name: "双重咏唱", type: "skill", rarity: "uncommon", neutral: true, cost: "1", p: { draw: 0 },
-    text: "你这回合打出的下一张攻击牌结算两次。", up: { cost: "0" } },
+    text: "本回合下一张攻击牌结算两次。", up: { cost: "0" } },
   encore: { name: "回响咒", type: "skill", rarity: "uncommon", neutral: true, cost: "1",
-    text: "把你这回合打出的上一张攻击牌或技能牌再结算一次（要选符石、手牌或地面的牌不算）。", up: { cost: "0" } },
+    text: "本回合上一张攻击或技能牌再结算一次（只认不用选或只选敌人的牌）。", up: { cost: "0" } },
   cascade: { name: "连锁反应", type: "power", rarity: "uncommon", neutral: true, cost: "1",
-    text: "每回合你打出的第三张攻击牌或技能牌结算两次。", up: { innate: true, text: "*固有*。每回合你打出的第三张攻击牌或技能牌结算两次。" } },
+    text: "每回合第三张攻击或技能牌结算两次。", up: { innate: true, text: "*固有*。每回合第三张攻击或技能牌结算两次。" } },
   triad: { name: "三相咏唱", type: "power", rarity: "uncommon", neutral: true, cost: "1",
-    text: "每回合一次：这回合打出过三种不同类型的牌时，获得 1 点法力并抽 2 张法术牌。", up: { cost: "0" } },
+    text: "每回合首次打齐三种类型的牌时，获得 1 点法力，抽 2 张法术牌。", up: { cost: "0" } },
   transcribe: { name: "摹写", type: "skill", rarity: "rare", neutral: true, cost: "1", need: ["card"], exhaust: true, p: { draw: 0 },
     text: "完全复制一张手牌。*消耗*。", up: { cost: "0" } },
   /* 进 10 牌（v0.31，由 v0.30 的六张归零牌改写）：全局规则只管攒累计值和分配，这一组牌决定进 10 那一下还顺带发生什么。
@@ -247,20 +249,21 @@ const mageCards = {
   erase: { off: true, name: "魔力运转：抹除", sym: "零", type: "glyph", rarity: "common", sys: "进", cost: "0", need: ["tok"], p: { op: "zero", draw: 0, block: 0 },
     text: "把一个符石变成 0，算一次*零能爆发*。", up: { p: { block: 3 }, text: "把一个符石变成 0，算一次*零能爆发*。获得 <block> 点护盾。" } },
   embers: { name: "余烬连射", type: "attack", rarity: "common", sys: "进", cost: "[1]", n: { power: "[3]" },
-    text: "对最近的敌人造成 {power} 点伤害。这回合每触发一次*零能爆发*，再造成一次。", up: { n: { power: "[5]" } } },
-  hush: { name: "寂静护壁", type: "power", rarity: "common", sys: "进", cost: "1", p: { v: 4 },
-    text: "每当*零能爆发*，获得 <v> 点护盾。", up: { p: { v: 6 } } },
+    text: "对最近的敌人造成 {power} 点伤害。本回合每*零能爆发*一次，多打一次。", up: { n: { power: "[5]" } } },
+  // v0.35 评测：进 10 牌组挨打最多（每回合 4.0 点，别的 2.3–2.9），护盾 4/6 → 5/7
+  hush: { name: "寂静护壁", type: "power", rarity: "common", sys: "进", cost: "1", p: { v: 5 },
+    text: "每当*零能爆发*，获得 <v> 点护盾。", up: { p: { v: 7 } } },
   zeroecho: { name: "零点回响", type: "power", rarity: "uncommon", sys: "进", cost: "1", p: { np: 0 },
-    text: "每回合第一次*零能爆发* 时，抽 1 张法术牌。",
-    up: { p: { np: 1 }, text: "每回合第一次*零能爆发* 时，抽 1 张法术牌。每次*零能爆发*，获得 <np> 点奥能。" } },
+    text: "每回合首次*零能爆发*时，抽 1 张法术牌。",
+    up: { p: { np: 1 }, text: "每回合首次*零能爆发*时，抽 1 张法术牌。每次*零能爆发*，获得 <np> 点奥能。" } },
   nullsap: { off: true, name: "空无汲取", type: "power", rarity: "uncommon", sys: "进", cost: "1",
-    text: "每回合第一次*零能爆发* 时，获得 1 点奥能。", up: { cost: "0" } },
+    text: "每回合第一次*零能爆发*时，获得 1 点奥能。", up: { cost: "0" } },
   pulse: { name: "湮灭脉冲", type: "power", rarity: "uncommon", sys: "进", cost: "1", p: { v: 3 },
     text: "每当*零能爆发*，对所有敌人造成 <v> 点伤害。", up: { p: { v: 5 } } },
   /* “摆明了要换数字”的牌（v0.24，你给的两张）：原样打出去要么打不出、要么没用、要么害死自己，要靠换数字才成立。
      都带保留，可以攒几个回合慢慢改；牌上的数字改了留整场战斗。 */
   selfdestruct: { name: "自爆术", type: "attack", rarity: "rare", neutral: true, cost: "[9]", retain: true, n: { self: "[9][9][9][9][9]", power: "[9][9]" },
-    text: "*保留*。对自己造成 {self} 点伤害（护盾可以挡），然后对所有敌人造成 {power} 点伤害。",
+    text: "*保留*。对自己造成 {self} 点伤害，再对所有敌人造成 {power} 点伤害。",
     up: { n: { self: "[9][9][9][9]" } } },
   emperor: { name: "国王的新衣", type: "skill", rarity: "rare", neutral: true, cost: "0", retain: true, exhaust: true, n: { block: "[0][0][0]" },
     text: "*保留*。获得 {block} 点护盾。*消耗*。", up: { innate: true, text: "*固有*。*保留*。获得 {block} 点护盾。*消耗*。" } },
@@ -275,82 +278,112 @@ const mageCards = {
   foolgold: { name: "愚者的金币", type: "skill", rarity: "rare", neutral: true, cost: "0", retain: true, exhaust: true, n: { gold: "[0]" },
     text: "*保留*。获得 {gold} 枚金币。*消耗*。", up: { innate: true, text: "*固有*。*保留*。获得 {gold} 枚金币。*消耗*。" } },
   pact: { name: "魔鬼契约", type: "skill", rarity: "rare", neutral: true, cost: "0", n: { self: "[9][9]", mana: "[3]" }, p: { draw: 2 },
-    text: "对自己造成 {self} 点伤害（护盾可以挡），然后获得 {mana} 点法力并抽 <draw> 张法术牌。", up: { p: { draw: 3 } } },
+    text: "对自己造成 {self} 点伤害，再获得 {mana} 点法力。抽 <draw> 张法术牌。", up: { p: { draw: 3 } } },
   sagestone: { name: "贤者之石", type: "skill", rarity: "rare", neutral: true, cost: "[6]", retain: true, exhaust: true, n: { mana: "[6]" },
     text: "*保留*。获得 {mana} 点法力。*消耗*。", up: { exhaust: false, text: "*保留*。获得 {mana} 点法力。" } },
   grand: { name: "宏大运转", type: "attack", rarity: "rare", sys: "运", cost: "3", n: { power: "1[5]" },
-    text: "对所有敌人造成 {power} 点伤害。本回合你每打出过一张魔力运转，这张牌的费用 −1。", up: { n: { power: "[1][5]" } } },
+    text: "对所有敌人造成 {power} 点伤害。本回合每打出过一张魔力运转，费用 −1。", up: { n: { power: "[1][5]" } } },
   /* v0.35 新牌：随机给魔力运转。给出来的运转只在这场战斗里有（战斗结束就没了），从所有没停用的魔力运转里随机挑 */
   improv: { name: "即兴运转", type: "skill", rarity: "common", sys: "运", cost: "0", exhaust: true, p: { up: 0 },
-    text: "把一张随机的魔力运转放进手里，这场战斗有效。*消耗*。",
-    up: { p: { up: 1 }, text: "把一张随机的魔力运转（已升级）放进手里，这场战斗有效。*消耗*。" } },
+    text: "把一张随机魔力运转放进手里，*本场*有效。*消耗*。",
+    up: { p: { up: 1 }, text: "把一张随机魔力运转（已升级）放进手里，*本场*有效。*消耗*。" } },
   stockpile: { name: "运转储备", type: "skill", rarity: "common", sys: "运", cost: "[1]", p: { add: 2, draw: 1 },
-    text: "把 <add> 张随机的魔力运转洗进抽牌堆，这场战斗有效。抽 <draw> 张法术牌。", up: { p: { draw: 2 } } },
+    text: "把 <add> 张随机魔力运转洗进抽牌堆，*本场*有效。抽 <draw> 张法术牌。", up: { p: { draw: 2 } } },
   glyphbook: { name: "运转之书", type: "power", rarity: "uncommon", sys: "运", cost: "1",
-    text: "每回合开始时，把一张随机的魔力运转放进手里。", up: { innate: true, text: "*固有*。每回合开始时，把一张随机的魔力运转放进手里。" } },
+    text: "每回合开始时，把一张随机魔力运转放进手里。", up: { innate: true, text: "*固有*。每回合开始时，把一张随机魔力运转放进手里。" } },
   glyphchain: { name: "连环运转", type: "skill", rarity: "rare", sys: "运", cost: "1", exhaust: true, p: { cap: 3 },
-    text: "本回合你每打出过一张魔力运转，就把一张随机的魔力运转放进手里（最多 <cap> 张）。*消耗*。", up: { cost: "0" } },
+    text: "本回合打出过几张魔力运转，就放几张随机的进手里（至多 <cap>）。*消耗*。", up: { cost: "0" } },
   // 沉思（v0.35）：拿奥能换法力
   ponder: { name: "沉思", type: "skill", rarity: "common", neutral: true, cost: "0", p: { draw: 0 },
-    text: "花掉 1 点奥能：获得 1 点法力。", up: { p: { draw: 1 }, text: "花掉 1 点奥能：获得 1 点法力，抽 <draw> 张法术牌。" } },
+    text: "花 1 点奥能：获得 1 点法力。", up: { p: { draw: 1 }, text: "花 1 点奥能：获得 1 点法力。抽 <draw> 张法术牌。" } },
 
   /* ── v0.33：权限（临时解锁）、造 0、进 10 系列、兑现、找牌 ──
-     总规则：进 10 只认可以编辑的数字——牌的效果让一个 0 新出现在符石上、或者某个虚线数字的个位上才算。没有牌写“算一次进 10”。
+     总规则（v0.37）：效果让能编辑的数字（符石，或虚线 / 已解锁的数位）的个位新变成 0 就是进 10，按位置判：写回的数字原来个位不是 0、现在是 0 才算；新造出的 0 符石照旧算；
+     替换、锁着的数字不算；同一个数字每回合只算一次（mageCarryOncePerDigit）。没有牌写“算一次进 10”。
      need 里的 "pile"：打出前从一堆牌里选一张（p.pile：discard 弃牌堆 / draw 抽牌堆；p.only：只能选这一类；p.opt：那堆是空的也能打，只是没得选）。 */
   // 临时权限
   analyze: { name: "生命解析", type: "skill", rarity: "common", sys: "权", cost: "[1]", p: { draw: 1 },
-    text: "本回合*解锁*所有敌人生命的一位。这回合触发过*零能爆发*：再解锁一位。抽 <draw> 张法术牌。", up: { cost: "0" } },
+    text: "本回合*解锁*所有敌人生命的一位（*已爆发*：两位）。抽 <draw> 张法术牌。", up: { cost: "0" } },
   feint: { name: "破招", type: "attack", rarity: "common", sys: "权", cost: "[1]", n: { power: "[6]" }, need: ["foe"],
-    text: "选一名敌人：对它造成 {power} 点伤害，本回合*解锁*它意图的一位。", up: { n: { power: "[8]" } } },
+    text: "选一名敌人：造成 {power} 点伤害，本回合*解锁*它意图的一位。", up: { n: { power: "[8]" } } },
   glimpse: { name: "窥破", type: "skill", rarity: "common", sys: "权", cost: "0", need: ["foe"], exhaust: true, p: { draw: 1 },
     text: "选一名敌人：本回合*解锁*它生命的一位。抽 <draw> 张法术牌。*消耗*。", up: { p: { draw: 2 } } },
   expose: { name: "彻底看穿", type: "skill", rarity: "uncommon", sys: "权", cost: "[1]", need: ["foe"],
     text: "选一名敌人：本回合*解锁*它生命和意图的所有数位。", up: { cost: "[0]" } },
   unbindmana: { name: "能量解构", type: "skill", rarity: "uncommon", sys: "权", cost: "1", exhaust: true, p: { draw: 1 },
-    text: "本回合你的法力和奥能可以编辑。抽 <draw> 张法术牌。*消耗*。",
-    up: { exhaust: false, text: "本回合你的法力和奥能可以编辑。抽 <draw> 张法术牌。" } },
+    text: "本回合你的法力和奥能*能编辑*。抽 <draw> 张法术牌。*消耗*。",
+    up: { exhaust: false, text: "本回合你的法力和奥能*能编辑*。抽 <draw> 张法术牌。" } },
   // 处决（v0.35）：伤害最多打到下一个整十（37 → 30），所以个位能编辑时一定进 10
-  execute: { name: "处决", type: "attack", rarity: "uncommon", sys: "进", cost: "[2]", n: { power: "[8]" },
-    text: "对所有敌人造成 {power} 点伤害，但最多打到下一个整十（生命 37 受 8 点 → 30）。", up: { cost: "[1]" } },
+  // v0.35 评测：伤害封顶到整十以后，2 费太贵（早拿到它的局胜率 69%，平均 85%），费用 [2] → [1]，升级 [1] → [0]
+  execute: { name: "处决", type: "attack", rarity: "uncommon", sys: "进", cost: "[1]", n: { power: "[8]" },
+    text: "对所有敌人造成 {power} 点伤害，但最多打到下一个整十（37 → 30）。", up: { cost: "[0]" } },
   // costAll：费用是“全部法力”，至少要有 1 点。升级（hold）：在手里时法力就能编辑，先把法力换大再烧
   manaburn: { name: "法力燃烧", type: "attack", rarity: "uncommon", sys: "进", cost: "0", costAll: true, n: { power: "[7]" }, p: { hold: 0 },
-    text: "花光所有法力（至少 1 点）：每花 1 点，对最近的敌人造成 {power} 点伤害。",
-    up: { p: { hold: 1 }, text: "在手里时，你的法力可以编辑。花光所有法力（至少 1 点）：每花 1 点，对最近的敌人造成 {power} 点伤害。花到 0 算*零能爆发*。" } },
+    text: "花光所有法力，每点对最近的敌人造成 {power} 点伤害。",
+    up: { p: { hold: 1 }, text: "在手里时法力*能编辑*。花光所有法力，每点对最近的敌人造成 {power} 点伤害。" } },
   carryup: { name: "进位术", type: "skill", rarity: "uncommon", sys: "进", cost: "[2]", need: ["card"], exhaust: true,
-    text: "选一张手牌：把它的伤害（没有伤害就是护盾）进到下一个整十（4 → 10，14 → 20），到回合结束。个位要是能换的数字，已经是整十的不能选。*消耗*。", up: { cost: "[1]" } },
+    text: "选一张手牌：本回合它的伤害（没有就改护盾）进到下一个整十。*消耗*。", up: { cost: "[1]" } },
   tenform: { name: "十全术式", type: "skill", rarity: "rare", sys: "进", cost: "3", need: ["card"], p: { stay: 0 },
-    text: "选一张手牌：本回合它的伤害（没有伤害就是护盾）变成 [1][0]。",
-    up: { p: { stay: 1 }, text: "选一张手牌：这场战斗里它的伤害（没有伤害就是护盾）变成 [1][0]。" } },
+    text: "选一张手牌：本回合它的伤害（没有就改护盾）变成 [1][0]。",
+    up: { p: { stay: 1 }, text: "选一张手牌：*本场*它的伤害（没有就改护盾）变成 [1][0]。" } },
   // 进 10 系列：这回合进过 10 之后变强，或者别的牌数字变大时跟着涨
   surgehit: { name: "乘势冲击", type: "attack", rarity: "common", sys: "进", cost: "[1]", n: { power: "[7]" },
-    text: "对最近的敌人造成 {power} 点伤害。这回合触发过*零能爆发*：改为对所有敌人。", up: { n: { power: "[9]" } } },
+    text: "对最近的敌人造成 {power} 点伤害。*已爆发*：改为所有敌人。", up: { n: { power: "[9]" } } },
   loopward: { name: "回环结界", type: "skill", rarity: "common", sys: "进", cost: "[1]", n: { block: "[5]" },
-    text: "获得 {block} 点护盾。这回合触发过*零能爆发*：护盾翻倍。", up: { n: { block: "[7]" } } },
+    text: "获得 {block} 点护盾。*已爆发*：护盾翻倍。", up: { n: { block: "[7]" } } },
   eureka: { name: "灵光一现", type: "skill", rarity: "uncommon", sys: "进", cost: "2", p: { draw: 2, mana: 0 },
-    text: "抽 <draw> 张法术牌。这回合触发过*零能爆发*：这张牌不花法力。",
-    up: { p: { mana: 1 }, text: "抽 <draw> 张法术牌，回复 <mana> 点法力。这回合触发过*零能爆发*：这张牌不花法力。" } },
+    text: "抽 <draw> 张法术牌。*已爆发*：费用 0。",
+    up: { p: { mana: 1 }, text: "抽 <draw> 张法术牌。回复 <mana> 点法力。*已爆发*：费用 0。" } },
   resonant: { name: "共振飞弹", type: "attack", rarity: "uncommon", sys: "进", cost: "[2]", retain: true, n: { power: "[5]" }, p: { grow: 2 },
-    text: "*保留*。对最近的敌人造成 {power} 点伤害。在手里时，每当别的手牌的伤害或护盾变大（换数字或零能涌动分到的加成），这张牌的伤害在这场战斗里永久 +<grow>。", up: { p: { grow: 3 } } },
+    text: "*保留*。对最近的敌人造成 {power} 点伤害。别的手牌伤害或护盾每涨一次，它伤害 +<grow>。", up: { p: { grow: 3 } } },
   // 兑现
   aimcarry: { name: "聚焦", type: "skill", rarity: "common", sys: "进", cost: "0", need: ["card"], p: { all: 0 },
-    text: "选一张手牌：这回合零能涌动分出的加成，一半给它（向上取整），剩下的照常随机分。",
-    up: { p: { all: 1 }, text: "选一张手牌：这回合零能涌动分出的加成全部给它。" } },
+    text: "选一张手牌：本回合*零能涌动*的加成至少一半给它。",
+    up: { p: { all: 1 }, text: "选一张手牌：本回合*零能涌动*的加成全部给它。" } },
   bastion: { name: "蓄能壁垒", type: "skill", rarity: "uncommon", sys: "进", cost: "[1]", exhaust: true, p: { draw: 0 },
-    text: "获得等于本场累计零能值一半的护盾。*消耗*。", up: { retain: true, text: "*保留*。获得等于本场累计零能值一半的护盾。*消耗*。" } },
+    text: "获得等于本场累计*零能值*一半的护盾。*消耗*。", up: { retain: true, text: "*保留*。获得等于本场累计*零能值*一半的护盾。*消耗*。" } },
   reckon: { name: "清算", type: "attack", rarity: "rare", sys: "进", cost: "2", exhaust: true,
-    text: "对所有敌人造成等于本场累计零能值的伤害。*消耗*。", up: { exhaust: false, text: "对所有敌人造成等于本场累计零能值的伤害。" } },
+    text: "对所有敌人造成等于本场累计*零能值*的伤害。*消耗*。", up: { exhaust: false, text: "对所有敌人造成等于本场累计*零能值*的伤害。" } },
   tenfold: { name: "整十律", type: "power", rarity: "rare", sys: "进", cost: "2",
-    text: "每当*零能爆发*，你的下一张攻击牌伤害翻倍（攒着不叠加，用掉为止）。", up: { cost: "1" } },
+    text: "每当*零能爆发*，下一张攻击牌伤害翻倍（不叠加）。", up: { cost: "1" } },
   // 找牌：回溯不能选别的回溯（两张互相捞会没完没了）
   retrieve: { name: "回溯", type: "skill", rarity: "common", cost: "0", need: ["pile"], exhaust: true, p: { pile: "discard" },
-    text: "从弃牌堆选一张牌（回溯除外），放进手里。*消耗*。", up: { exhaust: false, text: "从弃牌堆选一张牌（回溯除外），放进手里。" } },
+    text: "从弃牌堆选一张牌放进手里（回溯除外）。*消耗*。", up: { exhaust: false, text: "从弃牌堆选一张牌放进手里（回溯除外）。" } },
   seek: { name: "检索", type: "skill", rarity: "common", sys: "运", cost: "[1]", need: ["pile"], p: { pile: "draw", only: "glyph", tokens: 1 },
-    text: "从抽牌堆选一张魔力运转放进手里，并创造 <tokens> 个随机符石（1~9）。", up: { cost: "0" } },
+    text: "从抽牌堆选一张魔力运转放进手里。创造 <tokens> 个随机符石。", up: { cost: "0" } },
   gleanbolt: { name: "拾遗箭", type: "attack", rarity: "common", cost: "[1]", n: { power: "[6]" }, need: ["pile"], p: { pile: "discard", opt: 1 },
-    text: "对最近的敌人造成 {power} 点伤害。从弃牌堆选一张牌，洗进抽牌堆（位置随机）。", up: { n: { power: "[8]" } } },
+    text: "对最近的敌人造成 {power} 点伤害。选弃牌堆的一张牌洗回抽牌堆。", up: { n: { power: "[8]" } } },
   review: { name: "温故", type: "skill", rarity: "common", cost: "[1]", need: ["pile"], p: { pile: "discard", opt: 1, draw: 2 },
-    text: "从弃牌堆选一张牌，洗进抽牌堆（位置随机）。然后抽 <draw> 张法术牌。", up: { p: { draw: 3 } } }
+    text: "选弃牌堆的一张牌洗回抽牌堆。抽 <draw> 张法术牌。", up: { p: { draw: 3 } } },
+
+  /* ── v0.37 新攻击牌（用户拍板）──
+     art：借用一张现有牌的插图（界面 mageCardFace 里认；美术脚本没动）。结算在 mage-combat.js 的 resolve。 */
+  // 星陨连矢：need tok 只收两位数的符石（mageBigOnly）。50 = 5 次 0 伤害
+  starvolley: { name: "星陨连矢", type: "attack", rarity: "uncommon", sys: "运", art: "skyfall", cost: "1", need: ["tok"],
+    text: "用掉 1 个*两位数*符石：十位是次数，个位是每次伤害。", up: { cost: "0" } },
+  // 运转之矢：顶替魔箭齐射。得数 = 运算出来的那个整数（4 ＋ 6 → 10，7 × 8 → 56，复刻 → 原数，分流 → 商）；本回合没打过运转就是 0
+  glypharrow: { name: "运转之矢", type: "attack", rarity: "common", sys: "运", art: "volley", cost: "[1]",
+    text: "对最近的敌人造成伤害，等于本回合上个运转的得数。", up: { cost: "[0]" } },
+  doomscythe: { name: "断罪之镰", type: "attack", rarity: "uncommon", sys: "进", art: "finale", cost: "[1]", n: { power: "[5]" }, need: ["foe"], p: { more: 2 },
+    text: "选一名敌人：造成 {power} 点伤害。它生命个位是 0 就再打 <more> 次。", up: { p: { more: 3 } } },
+  // 柴薪（用户定名）：need atk 可以空着（p.atkOpt，手里没有能对调的攻击牌就只打伤害）。对调整个伤害数字，算替换：接手的牌触发新数，不算进 10
+  kindle: { name: "柴薪", type: "attack", rarity: "uncommon", sys: "新", art: "selfdestruct", cost: "[2]", n: { power: "[9]" }, need: ["atk"], p: { atkOpt: 1 },
+    text: "对最近的敌人造成 {power} 点伤害，再和一张手牌对调伤害。", up: { cost: "[1]" } },
+  // 饥渴之刃：它的数字每被替换一次（拿符石换、对调、柴薪、魔力共鸣），本场多打一次（card.fed，留整场）
+  thirst: { name: "饥渴之刃", type: "attack", rarity: "uncommon", sys: "新", art: "hone", cost: "[1]", retain: true, n: { power: "[3]" },
+    text: "*保留*。对最近的敌人造成 {power} 点伤害。被*替换*几次，多打几次。", up: { cost: "[0]" } },
+  // 缴械斩：伤害的个位和意图的个位对调（替换，不算进 10），再打。意图个位锁着也能对调，铭刻的不行
+  disarm: { name: "缴械斩", type: "attack", rarity: "uncommon", sys: "权", art: "voidblade", cost: "[1]", n: { power: "[0]" }, need: ["foe"],
+    text: "选一名敌人：伤害 {power} 和它意图个位对调，再造成伤害。", up: { cost: "[0]" } },
+  // 反噬之矢：按头上显示的攻击意图算（引擎 shownAttack：够不着、失衡也照算，不攻击是 0）
+  backlash: { name: "反噬之矢", type: "attack", rarity: "common", neutral: true, art: "bolt", cost: "[1]", n: { mult: "2" }, need: ["foe"],
+    text: "选一名敌人：造成它攻击意图 {mult} 倍的伤害。", up: { n: { mult: "[2]" } } },
+  // 回旋飞刃：本回合下一张攻击牌打出后回到手里（turn.boomer），每张每回合最多回一次（card.backRound）
+  boomerang: { name: "回旋飞刃", type: "attack", rarity: "rare", neutral: true, art: "chain", cost: "[1]", n: { power: "[3]" },
+    text: "对最近的敌人造成 {power} 点伤害。本回合再打出攻击后，它回手。", up: { cost: "[0]" } }
 };
+// 只收两位数符石的牌（星陨连矢，v0.37）
+const mageBigOnly = new Set(["starvolley"]);
 
 // 一张牌除了 sys 之外还沾哪些体系（统计和图鉴用，一张牌可以属于好几个；sys 是主体系，决定牌组倾向）。
 // 能 = 能量（法力 / 奥能）、找 = 找牌过牌、地 = 地面数字和站位
@@ -360,7 +393,9 @@ const mageCardAlso = {
   unbindmana: "能进", manaburn: "能权", eureka: "找能", analyze: "进", execute: "权", carryup: "新", tenform: "新权", resonant: "新",
   peek: "进", ledger: "进", blank: "找", zeroecho: "找", siphon: "找", seek: "找", retrieve: "找", gleanbolt: "找", review: "找", triad: "能",
   mastery: "找", infuse: "新", transcribe: "新", ember: "能", ponder: "能", realedit: "", improv: "找", stockpile: "找", glyphbook: "", glyphchain: "",
-  sweep: "地", meteor: "地", seal: "地", shift: "地", ley: "地", quake: "地", atlas: "地"
+  sweep: "地", meteor: "地", seal: "地", shift: "地", ley: "地", quake: "地", atlas: "地",
+  // v0.37 新攻击牌：断罪之镰要把敌人生命个位凑成 0，解锁生命的牌能帮它对准
+  doomscythe: "权"
 };
 
 // 一张牌在奖励和商店里算哪一档：初始的 ＋－ 算普通（算式的普通档），其余就是它的稀有度
@@ -423,8 +458,21 @@ const mageStorm = { normal: 7, boss: 13, atk: 3 };
 // 魔力潮涌（整手牌开十位）是进 10 的早期尝试，v0.31 起关掉，以进 10 按钮为准；改成 true 可以找回来。
 // 关掉后魔力风暴只剩“敌人攻击每回合 +atk”这一层催促
 const mageSurge = false;
-// 进 10（v0.31）：用运算新凑出一个个位 0，这场战斗的累计值就 +mageCarryStep。规则见 mage-combat.js 的 carryEvent
+/* 进 10（v0.36 总规则，v0.37 改成按位置判；所有角色通用，只看数字）：一个效果让“能编辑的数字”的个位新变成 0（原来不是 0，现在是 0），
+   就进 10 一次，这场战斗的累计值 +mageCarryStep。能编辑 = 符石，或者当时是游离位 / 已解锁的数位。
+   算：魔力运转（所有运转，连同粘性 / 进位法则 / 矮人熔炉合成一个数、符文拼接）——用户：“创造出新的 0”，按位置判：
+     写回去的每个数字，能编辑、原来个位不是 0、现在是 0，各算一次（0 符石 × 数字 5 → 1 次；数字 0 ＋ 数字 5 摆成“5、0”1 次、摆成“0、5”0 次；
+     数字 0 × 数字 0 → 0 次；两个数字 5 － 5 → 2 次）——0 写回 0 不是新的（不然“附加 0＋0”每回合白拿两次）；
+     新造出来的符石个位是 0，各算一次（激化 0、复刻 0、0 符石 × 5 符石、补全数字 0 时数字留 1 剩下的那个 0、汇聚得数个位 0，溢出了也算）；
+   伤害把生命个位打成新 0（23 → 20、7 → 0；20 → 0 个位本来就是 0，不算）、处决、归零斩、法术窃取偷到 0、进位术、十全术式、
+   魔力共鸣加出整十（8 ＋ 2）、能编辑时把法力 / 奥能花到 0……
+   不算：替换（拿符石换、对调、魔力灌注、逆转术，连替换付的奥能花到 0 也不算）；锁着的数字；写回去还是 0 的那个 0（原来个位就是 0）；
+   敌人的回合、回合开始的布置。
+   判定在 mage-combat.js 的 noteZero / glyphZeros，计数和顺带效果在 carryEvent。 */
 const mageCarryStep = 10;
+// 同一个数字（手牌上的一个数、敌人的意图 / 生命、你的法力、一个地面格、一个符石……）每回合最多进 10 一次；进过的这回合在界面上标红，下回合恢复。
+// 改成 false 就不限次数（只用来做模拟对照）
+let mageCarryOncePerDigit = true;
 // 成长（v0.33 方案甲）：每打倒一个首领，之后每场战斗开始时累计值就先有这么多（第二层 10，第三层 20）
 const mageCarryStart = 10;
 // 魔力运转的掉率（v0.33）：牌组里魔力运转不到 low 这个比例时，奖励和商店里魔力运转的权重 ×up；超过 high 时 ×down
@@ -632,27 +680,91 @@ const mageEncounters = {
   ] }
 };
 
-// 三层，每层 10 站：开场战、两段普通战、商店/休息、普通战、精英或普通、休息/商店、精英或普通、休息、首领。
+// 三层。每层几站看路线：层边界由路线推出——站里有首领遭遇的那一站结束一层（mageActStartsOf），不写死站数（v0.37）。
 const mageActs = [{ name: "藏书回廊" }, { name: "炼金地窖" }, { name: "观星台" }];
-const mageActSize = 10;
 // 每层敌人生命的总倍率（调难度的总旋钮）。现在的数值已经直接写在遭遇里了，所以都是 1。
 const mageActTune = [1, 1, 1];
-const mageActOf = floor => Math.max(0, Math.min(mageActs.length - 1, Math.floor(floor / mageActSize)));
+// 一条路线每层从第几站开始（0 起算），最后多一项 = 路线总长。首领站（站里有 boss 遭遇）的下一站开始新的一层
+function mageActStartsOf(route) {
+  const starts = [0];
+  route.forEach((stop, index) => { if (index < route.length - 1 && stop.some(room => mageEncounters[room]?.boss)) starts.push(index + 1); });
+  starts.push(route.length);
+  return starts;
+}
+// 第 floor 站在第几层（0 起算）。starts 是 mageActStartsOf 的结果，必须给（没有默认值：老存档走 v0.36 路线，按正式路线猜会静默算错层）。
+// 引擎和界面用 run.actOf()
+const mageActOf = (floor, starts) => {
+  if (!Array.isArray(starts)) throw new Error("mageActOf 要给层起点 starts（用 run.actOf() 或 mageActStartsOf(路线)）");
+  let act = 0;
+  while (act < Math.min(mageActs.length, starts.length - 1) - 1 && floor >= starts[act + 1]) act += 1;
+  return act;
+};
 // 掠夺：夺走符石 n，攻击永久增加多少
 // 两位数的符石被夺走也只按 9 算
 const mageRobGain = value => Math.ceil(Math.min(value, 9) / 2);
 // 奖励和商店里的牌直接是升级版的概率，按层（稀有牌除外）
 const mageUpChance = [0, .25, .5];
-const mageRoute = [
+// v0.36 的路线：每层 10 站——开场战、两段普通战（第二段可以走奇遇）、商店/休息、普通战、精英或普通、休息/商店、精英或普通（或奇遇）、休息、首领。
+// v0.37 起它只是底子（正式路线 = 它每层插站，见下面 mageRoute）；没存路线、已经走过第 0 站的老存档照旧走它（MageRun.restore）。别删
+const mageRouteV036 = [
   ["gate"], ["desk", "trail"], ["pool", "hall", "event"], ["shop", "rest"], ["vine", "parity"], ["elite1", "swarm"], ["rest", "shop"], ["elite2", "maze", "event"], ["rest"], ["boss"],
   ["cellar"], ["still", "den"], ["vault", "kennel", "event"], ["shop", "rest"], ["forge"], ["alchemist", "gallery"], ["rest", "shop"], ["knight", "crypt", "event"], ["rest"], ["boss2"],
   ["stairs"], ["orrery", "archive"], ["aerie", "prism", "event"], ["shop", "rest"], ["rift"], ["lich", "bridge"], ["rest", "shop"], ["drake", "summit", "event"], ["rest"], ["boss3"]
 ];
+/* 路线插站（v0.37，正式路线和模拟的 opts.route 对象形式共用）：在 base 每层的基础上多插几站。返回 { route, sizes }（sizes：插完每层几站）
+   spec = { fights, shrines, events }：每项是数字（每层都加这么多）或数组（按层分别加），不写就是 0。
+     fights 普通战，路线上写 "fight"，到了才抽是哪一场（引擎 drawFight：本层路线上的普通遭遇，尽量不和这一层进过的、后面站里的重复）
+     shrines 圣所 "shrine"          events 奇遇 "event"
+   插在哪：开场那一站之后、首领前的休息处之前（没有休息处就是首领之前）。这一层原来第 1 ~ restAt 站各自前面是一个空档，
+   k 个新站依次落在第 round((i+1)×restAt/(k+1)) 个空档，均匀铺开（v0.36 路线 restAt = 8：k = 3 → 第 2、4、6 站前）。
+   新站之间的先后：每类按自己的个数均匀排开（第 j 个在 (j+0.5)/个数 处），再合起来排序，同一位置时普通战、奇遇、圣所，所以 2 战 + 1 圣所 是“战、圣所、战”。
+   base 的层边界按它自己的首领站分（mageActStartsOf） */
+function mageRouteInsert(base, spec) {
+  const kinds = [["fights", "fight"], ["events", "event"], ["shrines", "shrine"]];
+  for (const key of Object.keys(spec)) if (!kinds.some(([name]) => name === key)) throw new Error("路线插站不认识：" + key);
+  const countOf = (value, act) => {
+    const n = Array.isArray(value) ? value[act] ?? 0 : value ?? 0;
+    if (!(Number.isInteger(n) && n >= 0)) throw new Error("路线插站的站数要是 0 以上的整数：" + JSON.stringify(value));
+    return n;
+  };
+  const starts = mageActStartsOf(base), route = [], sizes = [];
+  for (let act = 0; act < starts.length - 1; act += 1) {
+    const part = base.slice(starts[act], starts[act + 1]);
+    // 首领前的休息处（没有就是首领）：新站都插在它前面；空档 = 原路线第 1 ~ restAt 站各自的前面
+    const restAt = part.length >= 2 && part[part.length - 2].includes("rest") ? part.length - 2 : part.length - 1;
+    const items = [];
+    kinds.forEach(([name, station], order) => {
+      const count = countOf(spec[name], act);
+      for (let j = 0; j < count; j += 1) items.push({ station, at: (j + .5) / count, order });
+    });
+    items.sort((a, b) => a.at - b.at || a.order - b.order);
+    const slots = items.map((_, i) => Math.max(1, Math.min(restAt, Math.round((i + 1) * restAt / (items.length + 1)))));
+    const out = [];
+    part.forEach((station, index) => {
+      items.forEach((item, i) => { if (slots[i] === index) out.push([item.station]); });
+      out.push(station);
+    });
+    route.push(...out);
+    sizes.push(out.length);
+  }
+  return { route, sizes };
+}
+// 正式路线（v0.37）：v0.36 路线每层 +2 场普通战 +1 个圣所，每层 13 站、共 39 站（首领在第 12 / 25 / 38 站，0 起算）。
+// 每层：开场战、普通战、战斗、普通战或奇遇、商店/休息、圣所、普通战、精英或普通、战斗、休息/商店、精英或普通（或奇遇）、休息、首领。
+// 每局开局时存进 run.route / run.actStarts（存档里带着），以后改这里不影响已经开打的局
+const mageRoute = mageRouteInsert(mageRouteV036, { fights: 2, shrines: 1 }).route;
+const mageRouteActStarts = mageActStartsOf(mageRoute);
 const mageRooms = {
   shop: { name: "卷轴商店", icon: "coin", text: "买牌，或者移除一张牌。" },
   rest: { name: "休息处", icon: "heart", text: "回复生命，或者升级一张牌。" },
-  event: { name: "奇遇", icon: "spell", text: "不用战斗。会遇到什么，到了才知道。" }
+  event: { name: "奇遇", icon: "spell", text: "不用战斗。会遇到什么，到了才知道。" },
+  // 圣所（v0.37）：移除一张牌 / 打磨符石 / 删一颗符石 / 什么都不做，四选一（见 mageShrine、引擎的 shrineWhy）。正式路线每层一个（mageRoute）
+  shrine: { name: "圣所", icon: "mana", text: "移除一张牌、打磨符石，或者删一颗符石。" },
+  // 路线上写 "fight" 的站：进站时引擎（drawFight）从这一层的普通遭遇里抽一场。这里只给地图上显示用（v0.37，正式路线每层两个）
+  fight: { name: "战斗", icon: "damage", text: "这一层的一场普通战斗，到了才知道是哪一场。" }
 };
+// 圣所打磨几颗
+const mageShrine = { polish: 2 };
 
 /* ── 奇遇（事件）──
    走到"奇遇"站时，从还没遇到过的事件里随机抽一个（from：从第几层开始出现，0 起算）。
@@ -669,6 +781,7 @@ const mageRooms = {
      ["fight", [三层各自的遭遇]] 打一场，赢了照常拿金币和牌（遭遇带 elite 的还掉遗物）
      ["sneak", 金币, 每次增加的风险%, [遭遇]] 偷拿金币，可以连拿；吵醒了就打
      ["eat", [遭遇]] 打一场，敌人的生命 = 你现在的金币，赢了多拿这么多金币
+     ["compose"] 挑两颗符石合成一颗（储备到下限就不能选）
    每个事件都另有一个"离开"；stay: true 的没有（被拦住了，必须选一个）。 */
 
 // 吞金兽：生命 = 你的金币 × 这一层的倍率；金币少于 mageEaterMin 它不理你
@@ -771,10 +884,21 @@ const mageEvents = {
   devil: { name: "魔鬼的契约", from: 1, text: "羊皮纸悬在半空，墨迹未干。条款只有两条，签哪一条都行。小字部分你看不清。", options: [
     { label: "以寿命签字", fx: [["max", -12], ["relic", "rare"]] },
     { label: "倒空钱袋", fx: [["allgold", 24], ["relic", "uncommon"]] },
-    { label: "只借一笔钱", fx: [["gold", [24, 29, 34]], ["curse", "debt"]] }] }
+    { label: "只借一笔钱", fx: [["gold", [24, 29, 34]], ["curse", "debt"]] }] },
+  // ["compose"]：挑两颗储备里的符石合成一颗（v0.37，见 mageStoneEdit）。art：借女巫大锅的场景图（美术脚本没动，界面里认）
+  crucible: { name: "炼金坩埚", art: "witch", text: "废弃的炼金室里，一口坩埚还在咕嘟作响。投进去的东西，会熔成一团。", options: [
+    { label: "投两颗符石进去", fx: [["hp", -8], ["compose"]] }] }
 };
 const mageRestHeal = 20;
 const magePrices = { common: 10, uncommon: 16, rare: 30, remove: 15 };
+/* 局外的符石编辑（v0.37）：合成、删除、打磨、附魔（附魔见 mageEnchants）。
+   min：储备至少留几颗，合成、删除到这个数就不能再做。
+   合成：两颗合成一颗，＋（和不超过 9）或 －（大减小）；两颗都有附魔时自己挑留哪个。商店服务每家一次，compose 起价、每在商店合成过一次 +composeStep；
+        奇遇“炼金坩埚”付生命合成一次（不涨商店的价）。
+   删除：商店服务每家一次，trim 起价、每删过一颗 +trimStep（和删牌的价格分开算）。
+        复核后从 6 / +3 提到 12 / +5（和删牌 15 / +5 一个档次）：太便宜时机器人每局必删 3 颗到下限，合成就没人用了。
+   打磨：一颗符石 ±1~polish（结果在 0~9），附魔留着；“打磨 2 颗”是依次磨两颗不同的。精英奖励里和附魔二选一（elitePolish 颗）。 */
+const mageStoneEdit = { min: 6, compose: 30, composeStep: 10, trim: 12, trimStep: 5, polish: 3, elitePolish: 2 };
 // 牌组倾向：牌组里每有一张某体系的牌（初始牌不算），奖励和商店里该体系的牌被抽中的权重 +per，最多 +max。
 // per: 0 就是关掉。稀有度的概率不受影响，只影响同一稀有度里挑哪张。
 const mageAffinity = { per: 0.25, max: 1 };
